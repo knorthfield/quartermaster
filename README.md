@@ -110,6 +110,17 @@ on your Mac.
   search.
 - The duplicate scan reads files of 1 MB or more, and does not read files that are only in iCloud.
 
+## Install
+
+With [Homebrew](https://brew.sh):
+
+```sh
+brew install --cask knorthfield/tap/quartermaster
+```
+
+Or download `Quartermaster.zip` from the [latest release](https://github.com/knorthfield/quartermaster/releases/latest),
+unzip it, and move Quartermaster to the Applications folder.
+
 ## Build
 
 You need a Mac with Apple silicon, macOS 26 or later, Xcode 27 and `xcodegen`.
