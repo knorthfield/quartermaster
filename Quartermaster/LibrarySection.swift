@@ -56,7 +56,7 @@ enum LibrarySection: String, CaseIterable, Identifiable {
         switch self {
         case .recents:
             let monthAgo = Date(timeIntervalSinceNow: -30 * 86_400)
-            return NSCompoundPredicate(andPredicateWithSubpredicates: [
+            return NSPredicate.all([
                 NSPredicate(format: "kMDItemLastUsedDate > %@", monthAgo as NSDate), Self.isFile])
         case .images: return Self.typeTree("public.image")
         case .videos: return Self.typeTree("public.movie")
@@ -66,11 +66,11 @@ enum LibrarySection: String, CaseIterable, Identifiable {
             let types = ["public.plain-text", "public.rtf", "net.daringfireball.markdown"].map {
                 NSPredicate(format: "kMDItemContentType == %@", $0)
             }
-            return NSCompoundPredicate(orPredicateWithSubpredicates: trees + types)
+            return NSPredicate.any(trees + types)
         case .archives: return Self.typeTree("public.archive")
         case .apps: return Self.typeTree("com.apple.application-bundle")
         case .largeFiles:
-            return NSCompoundPredicate(andPredicateWithSubpredicates: [
+            return NSPredicate.all([
                 NSPredicate(format: "kMDItemFSSize > %d", Self.largeFileBytes), Self.isFile])
         case .screenshots: return NSPredicate(format: "kMDItemIsScreenCapture == 1")
         }

@@ -64,3 +64,14 @@ final class LibraryQuery {
         isGathering = false
     }
 }
+
+extension NSPredicate {
+    /// `NSMetadataQuery` throws an exception for a compound predicate with one part, thus one part stays as it is.
+    static func any(_ parts: [NSPredicate]) -> NSPredicate {
+        parts.count == 1 ? parts[0] : NSCompoundPredicate(orPredicateWithSubpredicates: parts)
+    }
+
+    static func all(_ parts: [NSPredicate]) -> NSPredicate {
+        parts.count == 1 ? parts[0] : NSCompoundPredicate(andPredicateWithSubpredicates: parts)
+    }
+}
