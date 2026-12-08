@@ -103,6 +103,7 @@ enum LibrarySection: String, CaseIterable, Identifiable {
 
 enum SidebarSelection: Hashable {
     case home
+    case duplicates
     case section(LibrarySection)
     case folder(URL)
     case savedSearch(String)

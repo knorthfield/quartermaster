@@ -8,8 +8,12 @@ struct MainWindow: View {
         NavigationSplitView {
             SidebarView(model: model)
         } detail: {
-            if model.sidebarSelection == .home, !model.isSearching {
+            if model.isSearching {
+                FileBrowserView(model: model)
+            } else if model.sidebarSelection == .home {
                 HomeView(model: model)
+            } else if model.sidebarSelection == .duplicates {
+                DuplicatesView()
             } else {
                 FileBrowserView(model: model)
             }

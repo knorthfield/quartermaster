@@ -45,6 +45,7 @@ final class BrowserModel {
         if isSearching { return "Search" }
         return switch sidebarSelection {
         case .home: "Home"
+        case .duplicates: "Duplicates"
         case .section(let section): section.title
         case .folder(let url): url.lastPathComponent
         case .savedSearch(let text): text
@@ -132,7 +133,7 @@ final class BrowserModel {
             query = LibraryQuery(predicate: section.predicate, scopes: section.scopes, newestFirstBy: section.dateAttribute)
         case .folder(let url):
             query = LibraryQuery(predicate: NSPredicate(format: "kMDItemContentTypeTree != 'public.folder'"), scopes: [url])
-        case .home, .savedSearch, nil:
+        case .home, .duplicates, .savedSearch, nil:
             query = nil
         }
     }
