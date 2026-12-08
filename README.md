@@ -1,13 +1,15 @@
 # Quartermaster
 
-A library-style file manager for macOS. It shows your files by kind, not by folder, and it finds
-them with plain English.
+A file browser for macOS. It shows your folders as columns, as Finder does. It also shows your
+files by kind, and it finds them with plain English.
 
-Quartermaster keeps no index of its own. Each list and each search is a live Spotlight query, so
-the lists change when your files change.
+Quartermaster keeps no index of its own. The folders come from the disk. Each list by kind and each
+search is a live Spotlight query, so the lists change when your files change.
 
 ## Functions
 
+- **Folders.** Your home folder, Desktop, Documents, Downloads, Applications and the folders that
+  you pin, as columns. A selected folder opens as the next column. A selected file shows its preview.
 - **Home.** The number and the size of your images, videos, music, documents, archives and apps,
   with the newest files of each kind.
 - **Library.** Recents, one section for each kind, Large Files, Screenshots, and the folders that

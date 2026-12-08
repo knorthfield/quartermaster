@@ -34,6 +34,7 @@ struct BrowserCommands: Commands {
                 .keyboardShortcut(.space, modifiers: [.command, .shift])
         }
         CommandMenu("Go") {
+            Button("Home Folder") { model?.sidebarSelection = .folder(.homeDirectory) }
             Button("Home") { model?.sidebarSelection = .home }
                 .keyboardShortcut("h", modifiers: [.command, .shift])
             Button("Downloaded From") { model?.sidebarSelection = .section(.downloads) }

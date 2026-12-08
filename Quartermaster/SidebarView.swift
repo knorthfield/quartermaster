@@ -6,7 +6,18 @@ struct SidebarView: View {
 
     var body: some View {
         List(selection: $model.sidebarSelection) {
-            Label("Home", systemImage: "house").tag(SidebarSelection.home)
+            Section("Folders") {
+                ForEach(Self.folders, id: \.url) { folder in
+                    Label(FileManager.default.displayName(atPath: folder.url.path), systemImage: folder.systemImage)
+                        .tag(SidebarSelection.folder(folder.url))
+                }
+                ForEach(pins.folders.filter { pin in !Self.folders.contains { $0.url.path == pin.path } }, id: \.self) { folder in
+                    Label(folder.lastPathComponent, systemImage: "folder")
+                        .tag(SidebarSelection.folder(folder))
+                        .contextMenu { Button("Unpin") { pins.unpin(folder) } }
+                }
+            }
+            Label("Home", systemImage: "rectangle.3.group").tag(SidebarSelection.home)
             Section("Library") {
                 row(.recents)
                 ForEach(LibrarySection.kinds) { row($0) }
@@ -28,18 +39,18 @@ struct SidebarView: View {
                     }
                 }
             }
-            if !pins.folders.isEmpty {
-                Section("Pinned") {
-                    ForEach(pins.folders, id: \.self) { folder in
-                        Label(folder.lastPathComponent, systemImage: "folder")
-                            .tag(SidebarSelection.folder(folder))
-                            .contextMenu { Button("Unpin") { pins.unpin(folder) } }
-                    }
-                }
-            }
         }
         .navigationSplitViewColumnWidth(min: 170, ideal: 200)
     }
+
+    /// The folders that are always in the sidebar.
+    private static let folders: [(url: URL, systemImage: String)] = [
+        (.homeDirectory, "house"),
+        (.desktopDirectory, "menubar.dock.rectangle"),
+        (.documentsDirectory, "doc"),
+        (.downloadsDirectory, "arrow.down.circle"),
+        (URL(filePath: "/Applications", directoryHint: .isDirectory), "app.grid"),
+    ]
 
     private func row(_ section: LibrarySection) -> some View {
         Label(section.title, systemImage: section.systemImage).tag(SidebarSelection.section(section))

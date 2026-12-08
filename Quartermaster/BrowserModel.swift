@@ -14,7 +14,7 @@ struct FolderColumn {
 /// The state of one window: the section that shows, its files and the selected files.
 @MainActor @Observable
 final class BrowserModel {
-    var sidebarSelection: SidebarSelection? = .home {
+    var sidebarSelection: SidebarSelection? = .folder(.homeDirectory) {
         didSet {
             guard sidebarSelection != oldValue else { return }
             if case .savedSearch(let text) = sidebarSelection { searchText = text } else { searchText = "" }
