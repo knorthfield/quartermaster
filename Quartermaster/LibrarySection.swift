@@ -108,6 +108,7 @@ enum SidebarSelection: Hashable {
     case home
     case duplicates
     case cleanUp
+    case housekeeping
     case cleanUpRule(CleanUpRule)
     case section(LibrarySection)
     case folder(URL)

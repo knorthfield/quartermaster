@@ -40,6 +40,7 @@ struct BrowserCommands: Commands {
                 .keyboardShortcut("j", modifiers: [.command, .shift])
             Button("Clean Up") { model?.sidebarSelection = .cleanUp }
                 .keyboardShortcut("k", modifiers: [.command, .shift])
+            Button("Housekeeping") { model?.sidebarSelection = .housekeeping }
             Button("Duplicates") { model?.sidebarSelection = .duplicates }
                 .keyboardShortcut("d", modifiers: [.command, .shift])
         }

@@ -212,3 +212,112 @@ private func facts(_ name: String, type: UTType? = nil, size: Int64 = 0, daysOld
     try makeFile("a.pdf", in: folder)
     #expect(!log.canUndo(log.entries[0]))
 }
+
+// MARK: The service
+
+@MainActor
+private func makeHousekeeper(in folder: URL) -> Housekeeper {
+    let name = "hk-\(UUID())"
+    let defaults = UserDefaults(suiteName: name)!
+    defaults.removePersistentDomain(forName: name)
+    return Housekeeper(defaults: defaults, log: HousekeepingLog(file: folder.appending(path: ".log/log.json")))
+}
+
+private let filePDFs = HousekeepingRules(rules: [
+    HousekeepingRule(name: "PDFs", when: .init(extensions: ["pdf"]), then: .moveTo("PDFs")),
+])
+
+@MainActor @Test func aNewFolderGetsAnEmptyRulesFileAndRunsItsRulesAfterASave() throws {
+    let folder = try makeFolder()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    try makeFile("a.pdf", in: folder)
+    let housekeeper = makeHousekeeper(in: folder)
+
+    try housekeeper.add(folder)
+    let added = try #require(housekeeper.folders.first)
+    #expect(housekeeper.status(of: added) == .active(HousekeepingRules()))
+    #expect(FileManager.default.fileExists(atPath: folder.appending(path: "a.pdf").path))
+
+    try housekeeper.save(filePDFs, for: added)
+    #expect(names(in: folder.appending(path: "PDFs")) == ["a.pdf"])
+    #expect(housekeeper.log.entries.map(\.action) == [.moved])
+}
+
+@MainActor @Test func aRulesFileThatWasAlreadyInTheFolderDoesNothingUntilTheUserApprovesIt() throws {
+    let folder = try makeFolder()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    try makeFile("a.pdf", in: folder)
+    try filePDFs.data().write(to: HousekeepingRules.fileURL(in: folder))
+    let housekeeper = makeHousekeeper(in: folder)
+
+    try housekeeper.add(folder)
+    let added = try #require(housekeeper.folders.first)
+    housekeeper.run(added)
+    #expect(housekeeper.status(of: added) == .needsReview(filePDFs))
+    #expect(FileManager.default.fileExists(atPath: folder.appending(path: "a.pdf").path))
+
+    housekeeper.approve(added)
+    #expect(names(in: folder.appending(path: "PDFs")) == ["a.pdf"])
+}
+
+@MainActor @Test func aRulesFileThatChangedOutsideTheAppDoesNothing() throws {
+    let folder = try makeFolder()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let housekeeper = makeHousekeeper(in: folder)
+    try housekeeper.add(folder)
+    let added = try #require(housekeeper.folders.first)
+    try housekeeper.save(filePDFs, for: added)
+
+    let trashAll = HousekeepingRules(rules: [HousekeepingRule(name: "Bad", when: .init(olderThanDays: 0), then: .trash)])
+    try trashAll.data().write(to: HousekeepingRules.fileURL(in: folder))
+    try makeFile("b.pdf", in: folder)
+    housekeeper.runAll()
+
+    #expect(housekeeper.status(of: housekeeper.folders[0]) == .needsReview(trashAll))
+    #expect(FileManager.default.fileExists(atPath: folder.appending(path: "b.pdf").path))
+}
+
+@MainActor @Test func aBadRulesFileAndAPausedFolderDoNothing() throws {
+    let folder = try makeFolder()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let housekeeper = makeHousekeeper(in: folder)
+    try housekeeper.add(folder)
+    try housekeeper.save(filePDFs, for: housekeeper.folders[0])
+    housekeeper.setPaused(true, for: housekeeper.folders[0])
+    try makeFile("a.pdf", in: folder)
+    housekeeper.runAll()
+    #expect(housekeeper.status(of: housekeeper.folders[0]) == .paused(filePDFs))
+    #expect(FileManager.default.fileExists(atPath: folder.appending(path: "a.pdf").path))
+
+    try Data("{ nonsense".utf8).write(to: HousekeepingRules.fileURL(in: folder))
+    guard case .invalid = housekeeper.status(of: housekeeper.folders[0]) else {
+        Issue.record("A bad file must give the invalid status")
+        return
+    }
+}
+
+@MainActor @Test func undoPutsTheFileBackAndPausesTheFolder() throws {
+    let folder = try makeFolder()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    try makeFile("a.pdf", in: folder)
+    let housekeeper = makeHousekeeper(in: folder)
+    try housekeeper.add(folder)
+    try housekeeper.save(filePDFs, for: housekeeper.folders[0])
+
+    try housekeeper.undo(housekeeper.log.entries[0])
+    housekeeper.runAll()
+
+    #expect(housekeeper.folders[0].isPaused)
+    #expect(FileManager.default.fileExists(atPath: folder.appending(path: "a.pdf").path))
+}
+
+@MainActor @Test func theFoldersStayAfterARestart() throws {
+    let folder = try makeFolder()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let name = "hk-\(UUID())"
+    let defaults = UserDefaults(suiteName: name)!
+    defer { defaults.removePersistentDomain(forName: name) }
+    let log = HousekeepingLog(file: folder.appending(path: ".log/log.json"))
+    try Housekeeper(defaults: defaults, log: log).add(folder)
+    #expect(Housekeeper(defaults: defaults, log: log).folders.map(\.url.lastPathComponent) == [folder.lastPathComponent])
+}

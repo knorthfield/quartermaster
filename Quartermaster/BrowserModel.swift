@@ -52,6 +52,7 @@ final class BrowserModel {
         case .home: "Home"
         case .duplicates: "Duplicates"
         case .cleanUp: "Clean Up"
+        case .housekeeping: "Housekeeping"
         case .cleanUpRule(let rule): rule.title
         case .section(let section): section.title
         case .folder(let url): url.lastPathComponent
@@ -175,7 +176,7 @@ final class BrowserModel {
             query = LibraryQuery(predicate: NSPredicate(format: "kMDItemContentTypeTree != 'public.folder'"), scopes: [url])
         case .cleanUpRule(let rule):
             query = LibraryQuery(predicate: rule.predicate(), scopes: rule.scopes)
-        case .home, .duplicates, .cleanUp, .savedSearch, nil:
+        case .home, .duplicates, .cleanUp, .housekeeping, .savedSearch, nil:
             query = nil
         }
     }

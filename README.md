@@ -26,6 +26,7 @@ the lists change when your files change.
   (Vision). You select the file to keep.
 - **Clean Up.** Finds old installers, old downloads, old screenshots, large old videos and apps
   that you do not use.
+- **Housekeeping.** Rules that tidy a folder automatically. See [Housekeeping](#housekeeping).
 - **Quick Search.** Press ⇧⌘Space in any app. Return opens the file, ⌘Return shows the search in
   Quartermaster, and ⌥Return shows the file in Finder.
 - **Menu bar.** The last ten files that arrived in your Downloads folder.
@@ -49,6 +50,53 @@ Quartermaster never deletes a file. It only moves files to the Trash.
 | Clean Up | ⇧⌘K |
 | Duplicates | ⇧⌘D |
 | Move to Trash | ⌘⌫ |
+
+## Housekeeping
+
+Add a folder on the Housekeeping page, then give it rules. The rules of a folder are in the hidden
+file `.housekeeping.json` in that folder. You can edit the rules in the app or in the file.
+Comments and trailing commas are permitted in the file.
+
+```json
+{
+  "version": 1,
+  "rules": [
+    {
+      "name": "File screenshots by month",
+      "when": { "kinds": ["screenshot"], "olderThanDays": 1 },
+      "then": { "moveTo": "Screenshots/{year}-{month}" }
+    },
+    {
+      "name": "Trash old installers",
+      "when": { "kinds": ["installer"], "olderThanDays": 30 },
+      "then": { "trash": true }
+    }
+  ]
+}
+```
+
+- **Conditions** (`when`; all must be true): `kinds` (`pdf`, `image`, `screenshot`, `video`,
+  `audio`, `document`, `spreadsheet`, `presentation`, `zip`, `archive`, `installer`, `app`),
+  `extensions`, `nameContains`, `olderThanDays` (from the date the file arrived in the folder),
+  `largerThanMB`, `from` (a download source such as `gmail`, or a host such as `example.com`).
+- **Actions** (`then`; one for each rule): `moveTo` (a folder: relative to the folder of the rules,
+  absolute, or with `~`), `trash`, `addTag`.
+- **Tokens** in `moveTo`: `{year}`, `{month}`, `{day}`, `{kind}`, `{extension}`, `{source}`.
+- The first rule that matches a file is the only rule that acts on it. `"enabled": false` turns a
+  rule off.
+- The rules act only on the files directly in the folder. They do not act on folders, hidden files,
+  files that a browser is still downloading, or files that changed in the last 5 seconds.
+
+The rules run when the folder changes, each hour, when Quartermaster starts, and when you click
+Run Now. Preview shows what a run does, and changes nothing. The rules run only while
+Quartermaster is open: Settings has "Open Quartermaster at login".
+
+Safety:
+
+- A rules file does nothing until you add its folder in Quartermaster.
+- If the rules file changes outside Quartermaster, the rules stop until you approve them in the app.
+- A move never replaces a file. The moved file gets a number in its name.
+- The Activity list has an Undo for each action. Undo also pauses the rules of the folder.
 
 ## Privacy
 

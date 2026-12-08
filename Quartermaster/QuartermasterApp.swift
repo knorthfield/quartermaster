@@ -30,5 +30,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // The unit tests run inside the app: do not take the global shortcut.
         guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
         QuickSearchController.shared.registerGlobalShortcut()
+        Housekeeper.shared.start()
     }
 }

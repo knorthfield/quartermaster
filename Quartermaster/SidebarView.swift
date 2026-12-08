@@ -17,6 +17,7 @@ struct SidebarView: View {
             Section("Clean Up") {
                 Label("Clean Up", systemImage: "sparkles").tag(SidebarSelection.cleanUp)
                 Label("Duplicates", systemImage: "square.on.square").tag(SidebarSelection.duplicates)
+                Label("Housekeeping", systemImage: "wand.and.sparkles").tag(SidebarSelection.housekeeping)
             }
             if !pins.savedSearches.isEmpty {
                 Section("Saved Searches") {
