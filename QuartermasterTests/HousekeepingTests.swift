@@ -243,6 +243,22 @@ private let filePDFs = HousekeepingRules(rules: [
     #expect(housekeeper.log.entries.map(\.action) == [.moved])
 }
 
+@MainActor @Test func aFolderThatLostItsRulesFileGetsANewEmptyOne() throws {
+    let folder = try makeFolder()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let housekeeper = makeHousekeeper(in: folder)
+    try housekeeper.add(folder)
+    try housekeeper.save(filePDFs, for: #require(housekeeper.folders.first))
+    try FileManager.default.removeItem(at: HousekeepingRules.fileURL(in: folder))
+    #expect(!housekeeper.hasRulesFile(in: folder))
+
+    try housekeeper.add(folder)
+    #expect(housekeeper.folders.count == 1)
+    #expect(housekeeper.hasRulesFile(in: folder))
+    let current = try #require(housekeeper.folders.first)
+    #expect(housekeeper.status(of: current) == .active(HousekeepingRules()))
+}
+
 @MainActor @Test func aRulesFileThatWasAlreadyInTheFolderDoesNothingUntilTheUserApprovesIt() throws {
     let folder = try makeFolder()
     defer { try? FileManager.default.removeItem(at: folder) }

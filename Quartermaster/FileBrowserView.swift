@@ -21,6 +21,7 @@ struct FileBrowserView: View {
 
     var body: some View {
         let items = model.items
+        let hasRulesFile = model.columns.last.map { Housekeeper.shared.hasRulesFile(in: $0.folder) } ?? false
         Group {
             if mode == .columns {
                 ColumnBrowserView(model: model)
@@ -58,9 +59,13 @@ struct FileBrowserView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.refreshColumns()
         }
-        .inspector(isPresented: $model.showsInspector) {
-            InspectorView(item: model.selectedItems.first)
-                .inspectorColumnWidth(min: 240, ideal: 280)
+        // The rules move files in the folder that shows.
+        .onChange(of: Housekeeper.shared.diskRevision) { model.refreshColumns() }
+        .inspector(isPresented: Binding(get: { model.showsHousekeeping && showsFolder }, set: { model.showsHousekeeping = $0 })) {
+            if let folder = model.columns.last?.folder {
+                HousekeepingSidebar(folder: folder, hasRulesFile: hasRulesFile)
+                    .inspectorColumnWidth(min: 260, ideal: 300)
+            }
         }
         .alert("Rename", isPresented: Binding(
             get: { model.renameTarget != nil }, set: { if !$0 { model.renameTarget = nil } })) {
@@ -100,7 +105,9 @@ struct FileBrowserView: View {
                 }
             }
             ToolbarItem {
-                Toggle("Inspector", systemImage: "sidebar.trailing", isOn: $model.showsInspector)
+                Toggle("Housekeeping", image: hasRulesFile ? .doorhangerFill : .doorhanger, isOn: $model.showsHousekeeping)
+                .disabled(!showsFolder)
+                .help(hasRulesFile ? "This folder has housekeeping rules" : "Show the housekeeping rules of this folder")
             }
             if mode != .columns {
                 ToolbarItem {

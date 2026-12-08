@@ -46,7 +46,8 @@ final class BrowserModel {
     /// Empty: the order of the query (newest first).
     var sortOrder: [KeyPathComparator<FileItem>] = []
     private(set) var query: LibraryQuery?
-    var showsInspector = false
+    /// Shows the housekeeping rules of the folder in the sidebar on the right.
+    var showsHousekeeping = false
     /// The file in the Quick Look panel. `nil`: the panel is closed.
     var quickLookURL: URL? {
         didSet {

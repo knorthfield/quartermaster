@@ -36,7 +36,7 @@ search is a live Spotlight query, so the lists change when your files change.
 - **Quick Search.** Press ⇧⌘Space in any app. Return opens the file, ⌘Return shows the search in
   Quartermaster, and ⌥Return shows the file in Finder.
 - **Menu bar.** The last ten files that arrived in your Downloads folder.
-- **Quick Look and Inspector.** Press Space for Quick Look, and ⌘I for the details of a file.
+- **Quick Look.** Press Space for Quick Look. The column view shows the details of the selected file.
 
 Quartermaster never deletes a file. It only moves files to the Trash.
 
@@ -49,7 +49,7 @@ Quartermaster never deletes a file. It only moves files to the Trash.
 | Grid, list | ⌘1, ⌘2 |
 | Bigger cards, smaller cards | ⌘+, ⌘− |
 | Quick Look | Space |
-| Inspector | ⌘I |
+| Housekeeping rules of the folder | ⌃⌘H |
 | Copy text in an image or a PDF | ⇧⌘C |
 | Home | ⇧⌘H |
 | Downloaded From | ⇧⌘J |
@@ -59,8 +59,10 @@ Quartermaster never deletes a file. It only moves files to the Trash.
 
 ## Housekeeping
 
-Add a folder on the Housekeeping page, then give it rules. The rules of a folder are in the hidden
-file `.housekeeping.json` in that folder. You can edit the rules in the app or in the file.
+Open a folder and click the Housekeeping button in the toolbar (⌃⌘H). A sidebar opens on the right.
+Click Add Rules, then give the folder rules. The button is filled when the folder has rules. The
+Housekeeping page shows all the folders that have rules, and what the rules did. The rules of a
+folder are in the hidden file `.housekeeping.json` in that folder. You can edit the rules in the app or in the file.
 Comments and trailing commas are permitted in the file.
 
 ```json
@@ -99,7 +101,7 @@ Quartermaster is open: Settings has "Open Quartermaster at login".
 
 Safety:
 
-- A rules file does nothing until you add its folder in Quartermaster.
+- A rules file does nothing until you turn it on in Quartermaster (Use These Rules in the sidebar).
 - If the rules file changes outside Quartermaster, the rules stop until you approve them in the app.
 - A move never replaces a file. The moved file gets a number in its name.
 - The Activity list has an Undo for each action. Undo also pauses the rules of the folder.

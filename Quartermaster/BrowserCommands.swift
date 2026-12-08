@@ -71,9 +71,9 @@ struct BrowserCommands: Commands {
             Button("Bigger Cards") { cardSize = min(cardSize + 30, 310) }.keyboardShortcut("+")
             Button("Smaller Cards") { cardSize = max(cardSize - 30, 70) }.keyboardShortcut("-")
             Divider()
-            Button(model?.showsInspector == true ? "Hide Inspector" : "Show Inspector") { model?.showsInspector.toggle() }
-                .keyboardShortcut("i")
-                .disabled(model == nil)
+            Button(model?.showsHousekeeping == true ? "Hide Housekeeping Rules" : "Show Housekeeping Rules") { model?.showsHousekeeping.toggle() }
+                .keyboardShortcut("h", modifiers: [.command, .control])
+                .disabled(!showsFolder)
             Divider()
         }
     }

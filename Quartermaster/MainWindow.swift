@@ -16,7 +16,7 @@ struct MainWindow: View {
                 ScrollView { CleanUpCards(model: model).padding(20).frame(maxWidth: .infinity, alignment: .leading) }
                     .navigationTitle("Clean Up")
             } else if model.sidebarSelection == .housekeeping {
-                HousekeepingView()
+                HousekeepingView(model: model)
             } else if model.sidebarSelection == .duplicates {
                 DuplicatesView()
             } else {

@@ -60,19 +60,32 @@ final class Housekeeper {
 
     // MARK: Folders
 
-    /// Turns a folder on. A folder with no rules file gets an empty one. A rules file that is
-    /// already there is not trusted: the user must read and approve it first.
+    /// Turns a folder on. A folder with no rules file gets an empty one, also when the folder is on
+    /// already. A rules file that is already there is not trusted: the user must read and approve it first.
     func add(_ url: URL) throws {
         let folder = URL(fileURLWithPath: url.path, isDirectory: true)
-        guard !folders.contains(where: { $0.path == folder.path }) else { return }
-        var added = Folder(path: folder.path)
         let file = HousekeepingRules.fileURL(in: folder)
-        if !FileManager.default.fileExists(atPath: file.path) {
-            try HousekeepingRules().data().write(to: file)
-            added.approvedHash = Self.hash(of: file)
+        let hadRulesFile = FileManager.default.fileExists(atPath: file.path)
+        if !hadRulesFile { try HousekeepingRules().data().write(to: file) }
+        if let existing = self.folder(at: folder) {
+            if !hadRulesFile { update(existing) { $0.approvedHash = Self.hash(of: file) } }
+            return
         }
+        var added = Folder(path: folder.path)
+        if !hadRulesFile { added.approvedHash = Self.hash(of: file) }
         folders.append(added)
         if isStarted { watch(added) }
+    }
+
+    /// The folder, if the user turned it on.
+    func folder(at url: URL) -> Folder? {
+        folders.first { $0.path == url.path }
+    }
+
+    func hasRulesFile(in folder: URL) -> Bool {
+        // The views must ask again when a folder goes on or off, or changes on the disk.
+        _ = (diskRevision, folders)
+        return FileManager.default.fileExists(atPath: HousekeepingRules.fileURL(in: folder).path)
     }
 
     /// Turns a folder off. The rules file stays in the folder.
