@@ -26,10 +26,13 @@ struct QuartermasterApp: App {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private let updateRelauncher = UpdateRelauncher()
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         // The unit tests run inside the app: do not take the global shortcut.
         guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
         QuickSearchController.shared.registerGlobalShortcut()
         Housekeeper.shared.start()
+        updateRelauncher.start()
     }
 }
