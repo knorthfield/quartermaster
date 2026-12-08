@@ -1,0 +1,53 @@
+name: Quartermaster
+options:
+  bundleIdPrefix: com.krisnorthfield
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+configFiles:
+  Debug: Local.xcconfig
+  Release: Local.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    GENERATE_INFOPLIST_FILE: NO
+    ENABLE_HARDENED_RUNTIME: YES
+    # Apple Silicon only. Support: the current macOS and the one before it (now 27 and 26).
+    ARCHS: arm64
+targets:
+  Quartermaster:
+    type: application
+    platform: macOS
+    sources:
+      - Quartermaster
+    info:
+      path: Quartermaster/Info.plist
+      properties:
+        CFBundleDisplayName: Quartermaster
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.utilities
+        NSDesktopFolderUsageDescription: Quartermaster shows the files on your Desktop.
+        NSDocumentsFolderUsageDescription: Quartermaster shows the files in your Documents folder.
+        NSDownloadsFolderUsageDescription: Quartermaster shows the files in your Downloads folder.
+  QuartermasterTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - QuartermasterTests
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: Quartermaster
+schemes:
+  Quartermaster:
+    build:
+      targets:
+        Quartermaster: all
+    test:
+      targets:
+        - QuartermasterTests
