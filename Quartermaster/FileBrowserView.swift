@@ -27,6 +27,11 @@ struct FileBrowserView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if let searchQuery = model.searchQuery {
+                SearchChipsBar(query: searchQuery, text: model.searchText)
+            }
+        }
         .onKeyPress(.space) { model.toggleQuickLook(); return .handled }
         .quickLookPreview($model.quickLookURL, in: items.map(\.url))
         .inspector(isPresented: $model.showsInspector) {

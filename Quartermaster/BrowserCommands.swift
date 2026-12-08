@@ -21,6 +21,11 @@ struct BrowserCommands: Commands {
                 .keyboardShortcut(.delete)
                 .disabled(selection.isEmpty)
         }
+        CommandGroup(after: .textEditing) {
+            Button("Find") { model?.focusSearch() }
+                .keyboardShortcut("f")
+                .disabled(model == nil)
+        }
         CommandGroup(before: .sidebar) {
             Button("as Grid") { viewMode = .grid }.keyboardShortcut("1")
             Button("as List") { viewMode = .list }.keyboardShortcut("2")

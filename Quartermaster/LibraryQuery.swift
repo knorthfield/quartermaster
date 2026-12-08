@@ -13,19 +13,15 @@ final class LibraryQuery {
     static let defaultItemLimit = 2000
     let itemLimit: Int
 
-    /// The folders of the home folder, without `Library` and without hidden folders.
-    nonisolated static var homeScopes: [Any] {
-        let home = FileManager.default.homeDirectoryForCurrentUser
-        let folders = (try? FileManager.default.contentsOfDirectory(
-            at: home, includingPropertiesForKeys: [.isDirectoryKey], options: .skipsHiddenFiles)) ?? []
-        return folders.filter { $0.hasDirectoryPath && $0.lastPathComponent != "Library" }
-    }
-
     @ObservationIgnored private let query = NSMetadataQuery()
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
+    /// Spotlight also finds files of other apps in the user's Library. They are not the user's files.
+    @ObservationIgnored private let libraryFolder = FileManager.default.homeDirectoryForCurrentUser.path + "/Library/"
 
     /// - Parameter newestFirstBy: the date attribute that puts the results in order.
-    init(predicate: NSPredicate, scopes: [Any] = LibraryQuery.homeScopes,
+    /// The scope is the home folder as a whole. A list of its folders makes macOS ask for access to each
+    /// of them at the start, and the app stops until the user answers.
+    init(predicate: NSPredicate, scopes: [Any] = [NSMetadataQueryUserHomeScope],
          newestFirstBy dateAttribute: String = NSMetadataItemDateAddedKey, itemLimit: Int = LibraryQuery.defaultItemLimit) {
         self.itemLimit = itemLimit
         query.predicate = predicate
@@ -50,15 +46,18 @@ final class LibraryQuery {
     private func readResults() {
         query.disableUpdates()
         defer { query.enableUpdates() }
-        totalCount = query.resultCount
+        var count = 0
         var size: Int64 = 0
         var found: [FileItem] = []
         for index in 0..<query.resultCount {
-            size += (query.value(ofAttribute: NSMetadataItemFSSizeKey, forResultAt: index) as? NSNumber)?.int64Value ?? 0
-            if found.count < itemLimit, let result = query.result(at: index) as? NSMetadataItem, let item = FileItem(result) {
-                found.append(item)
-            }
+            guard let result = query.result(at: index) as? NSMetadataItem,
+                  let path = result.value(forAttribute: NSMetadataItemPathKey) as? String,
+                  !path.hasPrefix(libraryFolder) else { continue }
+            count += 1
+            size += (result.value(forAttribute: NSMetadataItemFSSizeKey) as? NSNumber)?.int64Value ?? 0
+            if found.count < itemLimit, let item = FileItem(result) { found.append(item) }
         }
+        totalCount = count
         totalSize = size
         items = found
         isGathering = false

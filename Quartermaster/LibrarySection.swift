@@ -66,7 +66,9 @@ enum LibrarySection: String, CaseIterable, Identifiable {
             let types = ["public.plain-text", "public.rtf", "net.daringfireball.markdown"].map {
                 NSPredicate(format: "kMDItemContentType == %@", $0)
             }
-            return NSPredicate.any(trees + types)
+            // Without packages: an Xcode project is also "composite content".
+            return NSPredicate.all([NSPredicate.any(trees + types),
+                                    NSPredicate(format: "kMDItemContentTypeTree != 'com.apple.package'")])
         case .archives: return Self.typeTree("public.archive")
         case .apps: return Self.typeTree("com.apple.application-bundle")
         case .largeFiles:
@@ -77,7 +79,7 @@ enum LibrarySection: String, CaseIterable, Identifiable {
     }
 
     var scopes: [Any] {
-        self == .apps ? ["/Applications", "/System/Applications"] + LibraryQuery.homeScopes : LibraryQuery.homeScopes
+        self == .apps ? ["/Applications", "/System/Applications", NSMetadataQueryUserHomeScope] : [NSMetadataQueryUserHomeScope]
     }
 
     var dateAttribute: String {
@@ -98,4 +100,5 @@ enum SidebarSelection: Hashable {
     case home
     case section(LibrarySection)
     case folder(URL)
+    case savedSearch(String)
 }

@@ -14,6 +14,15 @@ struct SidebarView: View {
             Section("Smart Folders") {
                 ForEach(LibrarySection.smartFolders) { row($0) }
             }
+            if !pins.savedSearches.isEmpty {
+                Section("Saved Searches") {
+                    ForEach(pins.savedSearches, id: \.self) { text in
+                        Label(text, systemImage: "magnifyingglass")
+                            .tag(SidebarSelection.savedSearch(text))
+                            .contextMenu { Button("Remove") { pins.removeSearch(text) } }
+                    }
+                }
+            }
             if !pins.folders.isEmpty {
                 Section("Pinned") {
                     ForEach(pins.folders, id: \.self) { folder in

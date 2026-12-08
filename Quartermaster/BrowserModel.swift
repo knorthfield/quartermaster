@@ -4,8 +4,20 @@ import AppKit
 @MainActor @Observable
 final class BrowserModel {
     var sidebarSelection: SidebarSelection? = .home {
-        didSet { if sidebarSelection != oldValue { reload() } }
+        didSet {
+            guard sidebarSelection != oldValue else { return }
+            if case .savedSearch(let text) = sidebarSelection { searchText = text } else { searchText = "" }
+            reload()
+        }
     }
+    /// The text in the search field. When it is not empty, the window shows the search results.
+    var searchText = "" {
+        didSet { if searchText != oldValue { reload() } }
+    }
+    /// What the parser understood from `searchText`. `nil`: no search.
+    private(set) var searchQuery: SearchQuery?
+    /// Changes each time the user asks for the search field.
+    private(set) var searchFocusRequests = 0
     var selection: Set<URL> = []
     /// Empty: the order of the query (newest first).
     var sortOrder: [KeyPathComparator<FileItem>] = []
@@ -18,11 +30,17 @@ final class BrowserModel {
 
     init() { reload() }
 
+    var isSearching: Bool { searchQuery != nil }
+
+    func focusSearch() { searchFocusRequests += 1 }
+
     var title: String {
-        switch sidebarSelection {
+        if isSearching { return "Search" }
+        return switch sidebarSelection {
         case .home: "Home"
         case .section(let section): section.title
         case .folder(let url): url.lastPathComponent
+        case .savedSearch(let text): text
         case nil: "Quartermaster"
         }
     }
@@ -64,12 +82,19 @@ final class BrowserModel {
 
     private func reload() {
         selection = []
+        let parsed = SearchQueryParser().parse(searchText)
+        if let predicate = parsed.predicate {
+            searchQuery = parsed
+            query = LibraryQuery(predicate: predicate, scopes: LibrarySection.apps.scopes)
+            return
+        }
+        searchQuery = nil
         switch sidebarSelection {
         case .section(let section):
             query = LibraryQuery(predicate: section.predicate, scopes: section.scopes, newestFirstBy: section.dateAttribute)
         case .folder(let url):
             query = LibraryQuery(predicate: NSPredicate(format: "kMDItemContentTypeTree != 'public.folder'"), scopes: [url])
-        case .home, nil:
+        case .home, .savedSearch, nil:
             query = nil
         }
     }
