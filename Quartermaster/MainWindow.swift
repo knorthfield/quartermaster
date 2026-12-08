@@ -18,6 +18,9 @@ struct MainWindow: View {
         .searchable(text: $model.searchText, prompt: "pdfs from last week over 5 mb")
         .searchFocused($isSearchFocused)
         .onChange(of: model.searchFocusRequests) { isSearchFocused = true }
+        .onChange(of: RevealRequest.shared.searchText, initial: true) {
+            if let text = RevealRequest.shared.take() { model.searchText = text }
+        }
         .focusedSceneValue(model)
     }
 }

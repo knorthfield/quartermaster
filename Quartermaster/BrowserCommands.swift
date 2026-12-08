@@ -25,6 +25,8 @@ struct BrowserCommands: Commands {
             Button("Find") { model?.focusSearch() }
                 .keyboardShortcut("f")
                 .disabled(model == nil)
+            Button("Quick Search") { QuickSearchController.shared.toggle() }
+                .keyboardShortcut(.space, modifiers: [.command, .shift])
         }
         CommandGroup(before: .sidebar) {
             Button("as Grid") { viewMode = .grid }.keyboardShortcut("1")
