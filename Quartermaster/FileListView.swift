@@ -17,7 +17,7 @@ struct FileListView: View {
             }
             TableColumn("Kind", value: \.kind)
             TableColumn("Size", value: \.size) { item in
-                Text(item.size, format: .byteCount(style: .file))
+                if item.isFolder { Text("--") } else { Text(item.size, format: .byteCount(style: .file)) }
             }
             TableColumn("Date Added", value: \.dateAdded) { item in
                 Text(item.dateAdded, format: .dateTime.day().month().year().hour().minute())

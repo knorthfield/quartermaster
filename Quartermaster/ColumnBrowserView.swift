@@ -1,10 +1,9 @@
-import QuickLook
 import SwiftUI
 
 /// The folder of the sidebar as columns: each selected folder opens as the next column, and a
 /// selected file shows its preview after the last column.
 struct ColumnBrowserView: View {
-    @Bindable var model: BrowserModel
+    let model: BrowserModel
     @FocusState private var focusedColumn: Int?
     private static let end = "end"
 
@@ -24,25 +23,12 @@ struct ColumnBrowserView: View {
             }
             .onChange(of: model.selection) { proxy.scrollTo(Self.end, anchor: .trailing) }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onKeyPress(.space) { model.toggleQuickLook(); return .handled }
-        .quickLookPreview($model.quickLookURL, in: model.items.map(\.url))
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            model.refreshColumns()
-        }
-        .navigationTitle(model.title)
-        .navigationSubtitle(subtitle)
     }
 
     /// The one selected item, if it is not a folder.
     private var previewItem: FileItem? {
         let selected = model.selectedItems
         return selected.count == 1 && !selected[0].isFolder ? selected[0] : nil
-    }
-
-    private var subtitle: String {
-        guard let count = model.columns.last?.items.count else { return "" }
-        return count == 1 ? "1 item" : "\(count.formatted()) items"
     }
 }
 

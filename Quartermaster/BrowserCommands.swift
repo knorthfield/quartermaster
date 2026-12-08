@@ -5,6 +5,7 @@ struct BrowserCommands: Commands {
     let pins: Pins
     @FocusedValue(BrowserModel.self) private var model
     @AppStorage("viewMode") private var viewMode = ViewMode.grid
+    @AppStorage("folderViewMode") private var folderViewMode = ViewMode.columns
     @AppStorage("cardSize") private var cardSize = 130.0
 
     var body: some Commands {
@@ -34,7 +35,11 @@ struct BrowserCommands: Commands {
                 .keyboardShortcut(.space, modifiers: [.command, .shift])
         }
         CommandMenu("Go") {
+            Button("Enclosing Folder") { model?.showEnclosingFolder() }
+                .keyboardShortcut(.upArrow)
+                .disabled(model?.canShowEnclosingFolder != true || folderViewMode == .columns)
             Button("Home Folder") { model?.sidebarSelection = .folder(.homeDirectory) }
+            Divider()
             Button("Home") { model?.sidebarSelection = .home }
                 .keyboardShortcut("h", modifiers: [.command, .shift])
             Button("Downloaded From") { model?.sidebarSelection = .section(.downloads) }
@@ -46,8 +51,9 @@ struct BrowserCommands: Commands {
                 .keyboardShortcut("d", modifiers: [.command, .shift])
         }
         CommandGroup(before: .sidebar) {
-            Button("as Grid") { viewMode = .grid }.keyboardShortcut("1")
-            Button("as List") { viewMode = .list }.keyboardShortcut("2")
+            Button("as Grid") { setViewMode(.grid) }.keyboardShortcut("1")
+            Button("as List") { setViewMode(.list) }.keyboardShortcut("2")
+            Button("as Columns") { folderViewMode = .columns }.keyboardShortcut("3").disabled(!showsFolder)
             Button("Bigger Cards") { cardSize = min(cardSize + 30, 310) }.keyboardShortcut("+")
             Button("Smaller Cards") { cardSize = max(cardSize - 30, 70) }.keyboardShortcut("-")
             Divider()
@@ -59,6 +65,12 @@ struct BrowserCommands: Commands {
     }
 
     private var selection: Set<URL> { model?.selection ?? [] }
+    private var showsFolder: Bool { model?.columns.isEmpty == false }
+
+    /// A folder has its own view mode, because only a folder can show as columns.
+    private func setViewMode(_ mode: ViewMode) {
+        if showsFolder { folderViewMode = mode } else { viewMode = mode }
+    }
 
     private func chooseFolderToPin() {
         let panel = NSOpenPanel()

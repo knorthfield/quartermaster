@@ -82,7 +82,10 @@ final class BrowserModel {
     }
 
     var items: [FileItem] {
-        if !columns.isEmpty { return columns[selectionColumn].items }
+        if !columns.isEmpty {
+            let items = columns[selectionColumn].items
+            return sortOrder.isEmpty ? items : items.sorted(using: sortOrder)
+        }
         guard let query else { return [] }
         var items = query.items
         let found = Set(items.map(\.id))
@@ -136,8 +139,24 @@ final class BrowserModel {
         selection.formIntersection(columns.flatMap(\.items).map(\.url))
     }
 
+    /// One folder opens in the window. Other items open in their apps.
     func open(_ urls: Set<URL>) {
-        for url in urls { NSWorkspace.shared.open(url) }
+        if urls.count == 1, let folder = items.first(where: { $0.url == urls.first && $0.isFolder }) {
+            columns.removeSubrange((selectionColumn + 1)...)
+            columns.append(FolderColumn(folder.url))
+            selection = []
+        } else {
+            for url in urls { NSWorkspace.shared.open(url) }
+        }
+    }
+
+    /// The window can go to the folder that contains the folder that shows. Not from the folder of the sidebar.
+    var canShowEnclosingFolder: Bool { columns.count > 1 && selectionColumn == columns.count - 1 }
+
+    /// Shows the folder that contains the folder that shows, with that folder selected.
+    func showEnclosingFolder() {
+        guard canShowEnclosingFolder else { return }
+        selection = [columns.removeLast().folder]
     }
 
     func toggleQuickLook() {

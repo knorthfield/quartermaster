@@ -71,3 +71,20 @@ private func url(_ name: String, inColumn index: Int, of model: BrowserModel) ->
     #expect(model.columns[0].items.map(\.name) == ["c", "top.txt"])
     #expect(model.selection.isEmpty)
 }
+
+@MainActor @Test func anOpenedFolderShowsItsItemsAndTheEnclosingFolderComesBack() throws {
+    let (model, root) = try modelWithFolders()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let folder = url("a", inColumn: 0, of: model)
+    #expect(!model.canShowEnclosingFolder)
+
+    model.selection = [folder]
+    model.open([folder])
+    #expect(model.items.map(\.name) == ["b"])
+    #expect(model.selection.isEmpty)
+
+    model.showEnclosingFolder()
+    #expect(model.items.map(\.name) == ["a", "c", "top.txt"])
+    #expect(model.selection == [folder])
+    #expect(model.columns.count == 1)
+}
