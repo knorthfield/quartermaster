@@ -1,0 +1,57 @@
+import SwiftUI
+
+enum ViewMode: String {
+    case grid, list
+}
+
+/// The files of the section that shows, as a grid or a list.
+struct FileBrowserView: View {
+    @Bindable var model: BrowserModel
+    @AppStorage("viewMode") private var viewMode = ViewMode.grid
+    @AppStorage("cardSize") private var cardSize = 130.0
+
+    var body: some View {
+        let items = model.items
+        Group {
+            if items.isEmpty {
+                if model.query?.isGathering == true {
+                    ProgressView()
+                } else {
+                    ContentUnavailableView("No Files", systemImage: "tray")
+                }
+            } else if viewMode == .grid {
+                FileGridView(items: items, selection: $model.selection, cardSize: cardSize, open: model.open)
+            } else {
+                FileListView(items: items, selection: $model.selection, sortOrder: $model.sortOrder, open: model.open)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .navigationTitle(model.title)
+        .navigationSubtitle(subtitle)
+        .toolbar {
+            ToolbarItem {
+                Picker("View", selection: $viewMode) {
+                    Label("Grid", systemImage: "square.grid.2x2").tag(ViewMode.grid)
+                    Label("List", systemImage: "list.bullet").tag(ViewMode.list)
+                }
+                .pickerStyle(.segmented)
+            }
+            ToolbarItem {
+                Menu("Sort", systemImage: "arrow.up.arrow.down") {
+                    Button("Newest First") { model.sortOrder = [] }
+                    Button("Name") { model.sortOrder = [KeyPathComparator(\.name, comparator: .localizedStandard)] }
+                    Button("Size") { model.sortOrder = [KeyPathComparator(\.size, order: .reverse)] }
+                    Button("Kind") { model.sortOrder = [KeyPathComparator(\.kind)] }
+                }
+            }
+        }
+    }
+
+    private var subtitle: String {
+        guard let query = model.query, !query.isGathering else { return "" }
+        let count = query.totalCount.formatted()
+        return query.totalCount > LibraryQuery.itemLimit
+            ? "The newest \(LibraryQuery.itemLimit.formatted()) of \(count) files"
+            : "\(count) files"
+    }
+}

@@ -1,0 +1,85 @@
+import Foundation
+
+/// A fixed section of the sidebar. Each section is one Spotlight query.
+enum LibrarySection: String, CaseIterable, Identifiable {
+    case recents, images, videos, music, documents, archives, apps, largeFiles, screenshots
+
+    static let kinds: [LibrarySection] = [.images, .videos, .music, .documents, .archives, .apps]
+    static let smartFolders: [LibrarySection] = [.largeFiles, .screenshots]
+    static let largeFileBytes = 500_000_000
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .recents: "Recents"
+        case .images: "Images"
+        case .videos: "Videos"
+        case .music: "Music"
+        case .documents: "Documents"
+        case .archives: "Archives"
+        case .apps: "Apps"
+        case .largeFiles: "Large Files"
+        case .screenshots: "Screenshots"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .recents: "clock"
+        case .images: "photo"
+        case .videos: "film"
+        case .music: "music.note"
+        case .documents: "doc.text"
+        case .archives: "archivebox"
+        case .apps: "app.grid"
+        case .largeFiles: "externaldrive"
+        case .screenshots: "camera.viewfinder"
+        }
+    }
+
+    var predicate: NSPredicate {
+        switch self {
+        case .recents:
+            let monthAgo = Date(timeIntervalSinceNow: -30 * 86_400)
+            return NSCompoundPredicate(andPredicateWithSubpredicates: [
+                NSPredicate(format: "kMDItemLastUsedDate > %@", monthAgo as NSDate), Self.isFile])
+        case .images: return Self.typeTree("public.image")
+        case .videos: return Self.typeTree("public.movie")
+        case .music: return Self.typeTree("public.audio")
+        case .documents:
+            let trees = ["public.composite-content", "public.spreadsheet", "public.presentation"].map(Self.typeTree)
+            let types = ["public.plain-text", "public.rtf", "net.daringfireball.markdown"].map {
+                NSPredicate(format: "kMDItemContentType == %@", $0)
+            }
+            return NSCompoundPredicate(orPredicateWithSubpredicates: trees + types)
+        case .archives: return Self.typeTree("public.archive")
+        case .apps: return Self.typeTree("com.apple.application-bundle")
+        case .largeFiles:
+            return NSCompoundPredicate(andPredicateWithSubpredicates: [
+                NSPredicate(format: "kMDItemFSSize > %d", Self.largeFileBytes), Self.isFile])
+        case .screenshots: return NSPredicate(format: "kMDItemIsScreenCapture == 1")
+        }
+    }
+
+    var scopes: [Any] {
+        self == .apps ? ["/Applications", "/System/Applications", NSMetadataQueryUserHomeScope] : [NSMetadataQueryUserHomeScope]
+    }
+
+    var dateAttribute: String {
+        self == .recents ? NSMetadataItemLastUsedDateKey : NSMetadataItemDateAddedKey
+    }
+
+    /// Not a folder and not an app. `NSMetadataQuery` does not accept the `IN` operator.
+    static var isFile: NSPredicate {
+        NSPredicate(format: "kMDItemContentTypeTree != 'public.folder' AND kMDItemContentTypeTree != 'com.apple.application'")
+    }
+
+    private static func typeTree(_ identifier: String) -> NSPredicate {
+        NSPredicate(format: "kMDItemContentTypeTree == %@", identifier)
+    }
+}
+
+enum SidebarSelection: Hashable {
+    case section(LibrarySection)
+}

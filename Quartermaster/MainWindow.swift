@@ -1,8 +1,14 @@
 import SwiftUI
 
 struct MainWindow: View {
+    @State private var model = BrowserModel()
+
     var body: some View {
-        Text("Quartermaster")
-            .frame(minWidth: 700, minHeight: 450)
+        NavigationSplitView {
+            SidebarView(model: model)
+        } detail: {
+            FileBrowserView(model: model)
+        }
+        .frame(minWidth: 700, minHeight: 450)
     }
 }

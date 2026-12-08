@@ -1,0 +1,27 @@
+import SwiftUI
+
+struct FileListView: View {
+    let items: [FileItem]
+    @Binding var selection: Set<URL>
+    @Binding var sortOrder: [KeyPathComparator<FileItem>]
+    let open: (Set<URL>) -> Void
+
+    var body: some View {
+        Table(items, selection: $selection, sortOrder: $sortOrder) {
+            TableColumn("Name", value: \.name) { item in
+                HStack {
+                    FileThumbnail(url: item.url, size: 20)
+                    Text(item.name)
+                }
+            }
+            TableColumn("Kind", value: \.kind)
+            TableColumn("Size", value: \.size) { item in
+                Text(item.size, format: .byteCount(style: .file))
+            }
+            TableColumn("Date Added", value: \.dateAdded) { item in
+                Text(item.dateAdded, format: .dateTime.day().month().year().hour().minute())
+            }
+        }
+        .contextMenu(forSelectionType: URL.self) { _ in } primaryAction: { open($0) }
+    }
+}
