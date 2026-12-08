@@ -64,6 +64,7 @@ private struct KindCard: View {
             Image(systemName: section.systemImage)
                 .font(.title)
                 .foregroundStyle(section.color)
+                .frame(height: 30)
             Text(section.title).font(.headline)
             Text(summary)
                 .font(.caption)

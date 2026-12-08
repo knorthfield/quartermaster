@@ -48,6 +48,7 @@ struct CleanUpCards: View {
             Spacer(minLength: 0)
         }
         .padding(14)
+        .frame(maxHeight: .infinity, alignment: .top)
         .background(rule.color.opacity(0.12), in: .rect(cornerRadius: 14))
         .contentShape(.rect)
     }
