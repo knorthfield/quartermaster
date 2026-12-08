@@ -1,5 +1,16 @@
 import AppKit
 
+/// One column of the column view: a folder and the items in it.
+struct FolderColumn {
+    let folder: URL
+    var items: [FileItem]
+
+    init(_ folder: URL) {
+        self.folder = folder
+        items = FileItem.contents(of: folder)
+    }
+}
+
 /// The state of one window: the section that shows, its files and the selected files.
 @MainActor @Observable
 final class BrowserModel {
@@ -37,8 +48,17 @@ final class BrowserModel {
     var showsInspector = false
     /// The file in the Quick Look panel. `nil`: the panel is closed.
     var quickLookURL: URL? {
-        didSet { if let quickLookURL, !selection.contains(quickLookURL) { selection = [quickLookURL] } }
+        didSet {
+            guard let quickLookURL else { return }
+            if let index = columns.lastIndex(where: { $0.items.contains { $0.url == quickLookURL } }) {
+                if index != selectionColumn || !selection.contains(quickLookURL) { select([quickLookURL], inColumn: index) }
+            } else if !selection.contains(quickLookURL) {
+                selection = [quickLookURL]
+            }
+        }
     }
+    /// The folders of the column view, the folder of the sidebar first. Empty: the window does not show a folder.
+    private(set) var columns: [FolderColumn] = []
 
     init() { reload() }
 
@@ -55,13 +75,14 @@ final class BrowserModel {
         case .housekeeping: "Housekeeping"
         case .cleanUpRule(let rule): rule.title
         case .section(let section): section.title
-        case .folder(let url): url.lastPathComponent
+        case .folder(let url): (columns.last?.folder ?? url).lastPathComponent
         case .savedSearch(let text): text
         case nil: "Quartermaster"
         }
     }
 
     var items: [FileItem] {
+        if !columns.isEmpty { return columns[selectionColumn].items }
         guard let query else { return [] }
         var items = query.items
         let found = Set(items.map(\.id))
@@ -81,6 +102,39 @@ final class BrowserModel {
     }
 
     var selectedItems: [FileItem] { items.filter { selection.contains($0.id) } }
+
+    /// The column that has the selected items. A selected folder has its own column after this one.
+    private var selectionColumn: Int {
+        columns.count > 1 && selection == [columns[columns.count - 1].folder] ? columns.count - 2 : columns.count - 1
+    }
+
+    /// The selected items of one column. In a column that is not the last, this is the folder of the next column.
+    func selection(inColumn index: Int) -> Set<URL> {
+        if index + 1 < columns.count { return [columns[index + 1].folder] }
+        return index == selectionColumn ? selection : []
+    }
+
+    /// Selects items in one column. The columns after it go away, and one selected folder opens as the next column.
+    func select(_ urls: Set<URL>, inColumn index: Int) {
+        guard columns.indices.contains(index), urls != selection || index != selectionColumn else { return }
+        columns.removeSubrange((index + 1)...)
+        selection = urls
+        if urls.count == 1, let item = columns[index].items.first(where: { $0.url == urls.first }), item.isFolder {
+            columns.append(FolderColumn(item.url))
+        }
+    }
+
+    /// Reads the folders of the columns again. A column goes away if its folder is not there now.
+    func refreshColumns() {
+        guard let root = columns.first?.folder else { return }
+        var refreshed = [FolderColumn(root)]
+        for column in columns.dropFirst() {
+            guard refreshed[refreshed.count - 1].items.contains(where: { $0.url == column.folder }) else { break }
+            refreshed.append(FolderColumn(column.folder))
+        }
+        columns = refreshed
+        selection.formIntersection(columns.flatMap(\.items).map(\.url))
+    }
 
     func open(_ urls: Set<URL>) {
         for url in urls { NSWorkspace.shared.open(url) }
@@ -108,6 +162,7 @@ final class BrowserModel {
     func moveToTrash(_ urls: Set<URL>) {
         for url in urls { try? FileManager.default.trashItem(at: url, resultingItemURL: nil) }
         selection.subtract(urls)
+        refreshColumns()
     }
 
     private func show(_ parsed: SearchQuery) -> Bool {
@@ -165,6 +220,7 @@ final class BrowserModel {
     private func reload() {
         selection = []
         sourceFilter = nil
+        columns = []
         imageTextSearch?.cancel()
         imageTextMatches = []
         if show(SearchQueryParser().parse(searchText)) { return }
@@ -173,7 +229,8 @@ final class BrowserModel {
         case .section(let section):
             query = LibraryQuery(predicate: section.predicate, scopes: section.scopes, newestFirstBy: section.dateAttribute)
         case .folder(let url):
-            query = LibraryQuery(predicate: NSPredicate(format: "kMDItemContentTypeTree != 'public.folder'"), scopes: [url])
+            query = nil
+            columns = [FolderColumn(url)]
         case .cleanUpRule(let rule):
             query = LibraryQuery(predicate: rule.predicate(), scopes: rule.scopes)
         case .home, .duplicates, .cleanUp, .housekeeping, .savedSearch, nil:

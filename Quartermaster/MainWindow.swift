@@ -19,6 +19,8 @@ struct MainWindow: View {
                 HousekeepingView()
             } else if model.sidebarSelection == .duplicates {
                 DuplicatesView()
+            } else if case .folder = model.sidebarSelection {
+                ColumnBrowserView(model: model)
             } else {
                 FileBrowserView(model: model)
             }
