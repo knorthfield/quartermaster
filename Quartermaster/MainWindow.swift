@@ -24,6 +24,14 @@ struct MainWindow: View {
             }
         }
         .frame(minWidth: 700, minHeight: 450)
+        .toolbar {
+            ToolbarItemGroup(placement: .navigation) {
+                Button("Back", systemImage: "chevron.left") { model.goBack() }
+                    .disabled(!model.canGoBack)
+                Button("Forward", systemImage: "chevron.right") { model.goForward() }
+                    .disabled(!model.canGoForward)
+            }
+        }
         .searchable(text: $model.searchText, prompt: "pdfs from last week over 5 mb")
         .searchFocused($isSearchFocused)
         .onChange(of: model.searchFocusRequests) { isSearchFocused = true }

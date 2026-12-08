@@ -35,6 +35,12 @@ struct BrowserCommands: Commands {
                 .keyboardShortcut(.space, modifiers: [.command, .shift])
         }
         CommandMenu("Go") {
+            Button("Back") { model?.goBack() }
+                .keyboardShortcut("[")
+                .disabled(model?.canGoBack != true)
+            Button("Forward") { model?.goForward() }
+                .keyboardShortcut("]")
+                .disabled(model?.canGoForward != true)
             Button("Enclosing Folder") { model?.showEnclosingFolder() }
                 .keyboardShortcut(.upArrow)
                 .disabled(model?.canShowEnclosingFolder != true || folderViewMode == .columns)

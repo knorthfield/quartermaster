@@ -42,6 +42,9 @@ struct FileBrowserView: View {
                 CleanUpReviewBar(rule: rule, model: model)
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if let folder = model.columns.last?.folder { PathBar(folder: folder, model: model) }
+        }
         .onKeyPress(.space) { model.toggleQuickLook(); return .handled }
         .quickLookPreview($model.quickLookURL, in: items.map(\.url))
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -54,13 +57,6 @@ struct FileBrowserView: View {
         .navigationTitle(model.title)
         .navigationSubtitle(subtitle)
         .toolbar {
-            if showsFolder, mode != .columns {
-                ToolbarItem(placement: .navigation) {
-                    Button("Enclosing Folder", systemImage: "chevron.left") { model.showEnclosingFolder() }
-                        .disabled(!model.canShowEnclosingFolder)
-                        .help("Show the folder that contains this folder")
-                }
-            }
             ToolbarItem {
                 Picker("View", selection: showsFolder ? $folderViewMode : $viewMode) {
                     Label("Grid", systemImage: "square.grid.2x2").tag(ViewMode.grid)
@@ -68,6 +64,8 @@ struct FileBrowserView: View {
                     if showsFolder { Label("Columns", systemImage: "rectangle.split.3x1").tag(ViewMode.columns) }
                 }
                 .pickerStyle(.segmented)
+                // A folder has one more mode. Without a new identity, the toolbar keeps the old width.
+                .id(showsFolder)
             }
             ToolbarItem {
                 let sources = model.sources

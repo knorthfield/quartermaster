@@ -88,3 +88,44 @@ private func url(_ name: String, inColumn index: Int, of model: BrowserModel) ->
     #expect(model.selection == [folder])
     #expect(model.columns.count == 1)
 }
+
+@MainActor @Test func backAndForwardGoToThePlacesThatTheWindowShowed() throws {
+    let (model, root) = try modelWithFolders()
+    defer { try? FileManager.default.removeItem(at: root) }
+    model.open([url("a", inColumn: 0, of: model)])
+    model.open([url("b", inColumn: 1, of: model)])
+    #expect(model.items.map(\.name) == ["file.txt"])
+    #expect(!model.canGoForward)
+
+    model.goBack()
+    #expect(model.items.map(\.name) == ["b"])
+    model.goBack()
+    #expect(model.items.map(\.name) == ["a", "c", "top.txt"])
+
+    model.goForward()
+    #expect(model.items.map(\.name) == ["b"])
+
+    model.sidebarSelection = .home
+    #expect(!model.canGoForward)
+    model.goBack()
+    #expect(model.sidebarSelection == .folder(root))
+    #expect(model.items.map(\.name) == ["b"])
+}
+
+@MainActor @Test func aFolderOfThePathBarShows() throws {
+    let (model, root) = try modelWithFolders()
+    defer { try? FileManager.default.removeItem(at: root) }
+    model.open([url("a", inColumn: 0, of: model)])
+    model.open([url("b", inColumn: 1, of: model)])
+
+    model.showFolder(root.appending(path: "a"))
+    #expect(model.items.map(\.name) == ["b"])
+
+    model.showFolder(root.deletingLastPathComponent())
+    #expect(model.sidebarSelection == .folder(root.deletingLastPathComponent()))
+}
+
+@Test func thePathBarHasTheFoldersFromTheDisk() {
+    let folders = PathBar.folders(to: URL(fileURLWithPath: "/Users/someone/Documents", isDirectory: true))
+    #expect(folders.map(\.path) == ["/", "/Users", "/Users/someone", "/Users/someone/Documents"])
+}

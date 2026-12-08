@@ -19,6 +19,7 @@ final class BrowserModel {
             guard sidebarSelection != oldValue else { return }
             if case .savedSearch(let text) = sidebarSelection { searchText = text } else { searchText = "" }
             reload()
+            recordLocation()
         }
     }
     /// The text in the search field. When it is not empty, the window shows the search results.
@@ -60,7 +61,66 @@ final class BrowserModel {
     /// The folders of the column view, the folder of the sidebar first. Empty: the window does not show a folder.
     private(set) var columns: [FolderColumn] = []
 
-    init() { reload() }
+    /// A place that Back and Forward can go to: a page of the sidebar and, for a folder, the folders that show.
+    private struct Location: Equatable {
+        var sidebarSelection: SidebarSelection?
+        var folders: [URL] = []
+    }
+    private var location = Location()
+    private var backLocations: [Location] = []
+    private var forwardLocations: [Location] = []
+    @ObservationIgnored private var isRestoringLocation = false
+
+    init() {
+        reload()
+        location = Location(sidebarSelection: sidebarSelection, folders: columns.map(\.folder))
+    }
+
+    var canGoBack: Bool { !backLocations.isEmpty }
+    var canGoForward: Bool { !forwardLocations.isEmpty }
+
+    func goBack() {
+        guard let target = backLocations.popLast() else { return }
+        forwardLocations.append(location)
+        restore(target)
+    }
+
+    func goForward() {
+        guard let target = forwardLocations.popLast() else { return }
+        backLocations.append(location)
+        restore(target)
+    }
+
+    /// Call after each change of the page or of the folders that show. A new place removes the Forward places.
+    private func recordLocation() {
+        let new = Location(sidebarSelection: sidebarSelection, folders: columns.map(\.folder))
+        guard !isRestoringLocation, new != location else { return }
+        backLocations.append(location)
+        forwardLocations = []
+        location = new
+    }
+
+    private func restore(_ target: Location) {
+        isRestoringLocation = true
+        defer { isRestoringLocation = false }
+        sidebarSelection = target.sidebarSelection
+        if !target.folders.isEmpty {
+            columns = target.folders.map { FolderColumn($0) }
+            selection = []
+        }
+        location = target
+    }
+
+    /// Shows a folder of the path bar. A folder above the folder of the sidebar becomes the first folder.
+    func showFolder(_ url: URL) {
+        if let index = columns.firstIndex(where: { $0.folder.path == url.path }) {
+            columns.removeSubrange((index + 1)...)
+            selection = []
+            recordLocation()
+        } else {
+            sidebarSelection = .folder(url)
+        }
+    }
 
     var isSearching: Bool { searchQuery != nil }
 
@@ -125,6 +185,7 @@ final class BrowserModel {
         if urls.count == 1, let item = columns[index].items.first(where: { $0.url == urls.first }), item.isFolder {
             columns.append(FolderColumn(item.url))
         }
+        recordLocation()
     }
 
     /// Reads the folders of the columns again. A column goes away if its folder is not there now.
@@ -145,6 +206,7 @@ final class BrowserModel {
             columns.removeSubrange((selectionColumn + 1)...)
             columns.append(FolderColumn(folder.url))
             selection = []
+            recordLocation()
         } else {
             for url in urls { NSWorkspace.shared.open(url) }
         }
@@ -157,6 +219,7 @@ final class BrowserModel {
     func showEnclosingFolder() {
         guard canShowEnclosingFolder else { return }
         selection = [columns.removeLast().folder]
+        recordLocation()
     }
 
     func toggleQuickLook() {
