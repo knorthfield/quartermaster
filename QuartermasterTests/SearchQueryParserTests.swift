@@ -82,3 +82,19 @@ func spotlightAcceptsTheSearchPredicate(text: String) throws {
     query.predicate = try #require(parser.parse(text).predicate)
     query.searchScopes = [NSMetadataQueryUserHomeScope]
 }
+
+@Test func thePartsFromTheModelGoThroughTheSameRules() {
+    let understanding = SearchUnderstanding(kinds: ["video"], date: "August", minimumSize: "500 mb", maximumSize: nil,
+                                            source: "gmail", words: ["Budget", "the"])
+    let query = parser.query(from: understanding)
+    #expect(query.kinds == [.video])
+    #expect(query.after == date(2026, 8, 1))
+    #expect(query.minSize == 500_000_000)
+    #expect(query.source == .download(name: "Gmail", hosts: ["mail.google.com", "mail-attachment.googleusercontent.com"]))
+    #expect(query.words == ["budget"])
+}
+
+@Test func partsThatTheModelLeftEmptyGiveNoFilter() {
+    let understanding = SearchUnderstanding(kinds: [], date: nil, minimumSize: nil, maximumSize: nil, source: nil, words: ["invoice"])
+    #expect(parser.query(from: understanding) == SearchQuery(words: ["invoice"]))
+}

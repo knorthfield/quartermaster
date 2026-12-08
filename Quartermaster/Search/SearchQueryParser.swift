@@ -30,6 +30,22 @@ struct SearchQueryParser {
         return query
     }
 
+    /// Makes a query from the parts that the on-device model found. The phrases of the model go
+    /// through the same rules as typed text, so dates and sizes are calculated, not generated.
+    func query(from understanding: SearchUnderstanding) -> SearchQuery {
+        var phrases = understanding.kinds
+        if let date = understanding.date?.lowercased(), !date.isEmpty {
+            let startsWithMonthOrYear = Self.months.contains { date.hasPrefix($0) } || date.first?.isNumber == true
+            phrases.append(startsWithMonthOrYear ? "in " + date : date)
+        }
+        if let size = understanding.minimumSize, !size.isEmpty { phrases.append("over " + size) }
+        if let size = understanding.maximumSize, !size.isEmpty { phrases.append("under " + size) }
+        if let source = understanding.source, !source.isEmpty { phrases.append("from " + source) }
+        var query = parse(phrases.joined(separator: " "))
+        query.words = understanding.words.map { $0.lowercased() }.filter { !$0.isEmpty && !Self.fillerWords.contains($0) }
+        return query
+    }
+
     // MARK: Size
 
     private func takeSize(from rest: inout String, into query: inout SearchQuery) {

@@ -12,8 +12,13 @@ final class BrowserModel {
     }
     /// The text in the search field. When it is not empty, the window shows the search results.
     var searchText = "" {
-        didSet { if searchText != oldValue { reload() } }
+        didSet {
+            guard searchText != oldValue else { return }
+            reload()
+            refineSearchWithAppleIntelligence()
+        }
     }
+    @ObservationIgnored private var understanding: Task<Void, Never>?
     /// What the parser understood from `searchText`. `nil`: no search.
     private(set) var searchQuery: SearchQuery?
     /// Changes each time the user asks for the search field.
@@ -80,14 +85,32 @@ final class BrowserModel {
         selection.subtract(urls)
     }
 
+    private func show(_ parsed: SearchQuery) -> Bool {
+        guard let predicate = parsed.predicate else { return false }
+        searchQuery = parsed
+        query = LibraryQuery(predicate: predicate, scopes: LibrarySection.apps.scopes)
+        return true
+    }
+
+    /// The rules give a result immediately. If they did not understand all the words, the on-device
+    /// model reads the text too, and its result replaces the result of the rules.
+    private func refineSearchWithAppleIntelligence() {
+        understanding?.cancel()
+        let text = searchText
+        guard searchQuery?.words.isEmpty == false, IntelligentSearch.isAvailable,
+              UserDefaults.standard.object(forKey: "usesAppleIntelligence") as? Bool ?? true else { return }
+        understanding = Task {
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled, let understood = try? await IntelligentSearch.understand(text),
+                  !Task.isCancelled, text == searchText else { return }
+            let refined = SearchQueryParser().query(from: understood)
+            if refined != searchQuery { _ = show(refined) }
+        }
+    }
+
     private func reload() {
         selection = []
-        let parsed = SearchQueryParser().parse(searchText)
-        if let predicate = parsed.predicate {
-            searchQuery = parsed
-            query = LibraryQuery(predicate: predicate, scopes: LibrarySection.apps.scopes)
-            return
-        }
+        if show(SearchQueryParser().parse(searchText)) { return }
         searchQuery = nil
         switch sidebarSelection {
         case .section(let section):
