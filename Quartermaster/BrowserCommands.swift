@@ -67,7 +67,7 @@ struct BrowserCommands: Commands {
             Button("as List") { setViewMode(.list) }.keyboardShortcut("2")
             Button("as Columns") { folderViewMode = .columns }.keyboardShortcut("3").disabled(!showsFolder)
             Button(showsPathBar ? "Hide Path Bar" : "Show Path Bar") { showsPathBar.toggle() }
-                .keyboardShortcut("p", modifiers: [.command, .option])
+                .keyboardShortcut("/")
             Button("Bigger Cards") { cardSize = min(cardSize + 30, 310) }.keyboardShortcut("+")
             Button("Smaller Cards") { cardSize = max(cardSize - 30, 70) }.keyboardShortcut("-")
             Divider()
