@@ -40,6 +40,14 @@ enum DownloadSource {
             .sorted { ($1.count, $0.name) < ($0.count, $1.name) }
     }
 
+    /// `true` if the file came from the source: a known name ("gmail") or a host ("example.com").
+    static func isFrom(_ source: String, whereFroms: [String]) -> Bool {
+        if name(for: whereFroms)?.caseInsensitiveCompare(source) == .orderedSame { return true }
+        guard let wanted = hosts(named: source) else { return false }
+        let hosts = whereFroms.compactMap { URL(string: $0)?.host()?.lowercased() }
+        return hosts.contains { host in wanted.contains { host == $0 || host.hasSuffix("." + $0) } }
+    }
+
     /// The hosts to search for a source name ("gmail") or a host ("example.com").
     static func hosts(named name: String) -> [String]? {
         if let match = known.first(where: { $0.name.lowercased() == name.lowercased() }) { return match.hosts }

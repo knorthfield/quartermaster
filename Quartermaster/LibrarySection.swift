@@ -7,6 +7,9 @@ enum LibrarySection: String, CaseIterable, Identifiable {
     static let kinds: [LibrarySection] = [.images, .videos, .music, .documents, .archives, .apps]
     static let smartFolders: [LibrarySection] = [.largeFiles, .screenshots, .downloads]
     static let largeFileBytes = 500_000_000
+    /// A document conforms to one of these types, or is exactly one of `documentTypes`.
+    static let documentTypeTrees = ["public.composite-content", "public.spreadsheet", "public.presentation"]
+    static let documentTypes = ["public.plain-text", "public.rtf", "net.daringfireball.markdown"]
 
     var id: String { rawValue }
 
@@ -65,8 +68,8 @@ enum LibrarySection: String, CaseIterable, Identifiable {
         case .videos: return Self.typeTree("public.movie")
         case .music: return Self.typeTree("public.audio")
         case .documents:
-            let trees = ["public.composite-content", "public.spreadsheet", "public.presentation"].map(Self.typeTree)
-            let types = ["public.plain-text", "public.rtf", "net.daringfireball.markdown"].map {
+            let trees = Self.documentTypeTrees.map(Self.typeTree)
+            let types = Self.documentTypes.map {
                 NSPredicate(format: "kMDItemContentType == %@", $0)
             }
             // Without packages: an Xcode project is also "composite content".

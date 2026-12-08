@@ -1,7 +1,8 @@
 import Foundation
+import UniformTypeIdentifiers
 
 /// A kind of file that a search can name.
-enum SearchKind: String, CaseIterable, Sendable {
+enum SearchKind: String, CaseIterable, Sendable, Codable {
     case pdf, screenshot, image, video, audio, spreadsheet, presentation, document, zip, archive, installer, app
 
     var title: String {
@@ -39,24 +40,51 @@ enum SearchKind: String, CaseIterable, Sendable {
         }
     }
 
-    var predicate: NSPredicate {
-        func tree(_ type: String) -> NSPredicate { NSPredicate(format: "kMDItemContentTypeTree == %@", type) }
+    /// The types that a file of this kind conforms to. Empty for the kinds with their own test.
+    var typeIdentifiers: [String] {
         switch self {
-        case .pdf: return tree("com.adobe.pdf")
-        case .screenshot: return LibrarySection.screenshots.predicate
-        case .image: return tree("public.image")
-        case .video: return tree("public.movie")
-        case .audio: return tree("public.audio")
-        case .spreadsheet: return tree("public.spreadsheet")
-        case .presentation: return tree("public.presentation")
-        case .document: return LibrarySection.documents.predicate
-        case .zip: return tree("public.zip-archive")
-        case .archive: return tree("public.archive")
-        case .installer:
-            return NSPredicate.any([
-                tree("public.disk-image"), tree("com.apple.installer-package-archive")])
-        case .app: return tree("com.apple.application-bundle")
+        case .pdf: ["com.adobe.pdf"]
+        case .image: ["public.image"]
+        case .video: ["public.movie"]
+        case .audio: ["public.audio"]
+        case .spreadsheet: ["public.spreadsheet"]
+        case .presentation: ["public.presentation"]
+        case .zip: ["public.zip-archive"]
+        case .archive: ["public.archive"]
+        case .installer: ["public.disk-image", "com.apple.installer-package-archive"]
+        case .app: ["com.apple.application-bundle"]
+        case .screenshot, .document: []
         }
+    }
+
+    /// For a Spotlight query.
+    var predicate: NSPredicate {
+        switch self {
+        case .screenshot: LibrarySection.screenshots.predicate
+        case .document: LibrarySection.documents.predicate
+        default: NSPredicate.any(typeIdentifiers.map { NSPredicate(format: "kMDItemContentTypeTree == %@", $0) })
+        }
+    }
+
+    /// For one file on the disk, without Spotlight.
+    func matches(type: UTType?, isScreenshot: Bool) -> Bool {
+        switch self {
+        case .screenshot:
+            return isScreenshot
+        case .document:
+            guard let type else { return false }
+            return LibrarySection.documentTypeTrees.contains { type.conforms(toIdentifier: $0) }
+                || LibrarySection.documentTypes.contains(type.identifier)
+        default:
+            guard let type else { return false }
+            return typeIdentifiers.contains { type.conforms(toIdentifier: $0) }
+        }
+    }
+}
+
+private extension UTType {
+    func conforms(toIdentifier identifier: String) -> Bool {
+        UTType(identifier).map(conforms(to:)) ?? false
     }
 }
 
