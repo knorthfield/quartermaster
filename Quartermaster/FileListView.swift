@@ -7,7 +7,7 @@ struct FileListView: View {
     let model: BrowserModel
 
     var body: some View {
-        Table(items, selection: $selection, sortOrder: $sortOrder) {
+        Table(of: FileItem.self, selection: $selection, sortOrder: $sortOrder) {
             TableColumn("Name", value: \.name) { item in
                 HStack {
                     FileThumbnail(url: item.url, size: 20)
@@ -21,6 +21,12 @@ struct FileListView: View {
             }
             TableColumn("Date Added", value: \.dateAdded) { item in
                 Text(item.dateAdded, format: .dateTime.day().month().year().hour().minute())
+            }
+        } rows: {
+            ForEach(items) { item in
+                TableRow(item).dropDestination(for: URL.self) { urls in
+                    model.move(urls, droppedOn: item, copy: NSEvent.modifierFlags.contains(.option))
+                }
             }
         }
         .contextMenu(forSelectionType: URL.self) { urls in

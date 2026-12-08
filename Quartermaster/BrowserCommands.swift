@@ -6,10 +6,14 @@ struct BrowserCommands: Commands {
     @FocusedValue(BrowserModel.self) private var model
     @AppStorage("viewMode") private var viewMode = ViewMode.grid
     @AppStorage("folderViewMode") private var folderViewMode = ViewMode.columns
+    @AppStorage("showsPathBar") private var showsPathBar = true
     @AppStorage("cardSize") private var cardSize = 130.0
 
     var body: some Commands {
         CommandGroup(after: .newItem) {
+            Button("New Folder") { model?.newFolder() }
+                .keyboardShortcut("n", modifiers: [.command, .shift])
+                .disabled(!showsFolder)
             Button("Pin Folder…") { chooseFolderToPin() }
             Divider()
             Button("Open") { model?.open(selection) }
@@ -18,6 +22,8 @@ struct BrowserCommands: Commands {
             Button("Show in Finder") { model?.showInFinder(selection) }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
                 .disabled(selection.isEmpty)
+            Button("Rename…") { model?.renameTarget = selection.first }
+                .disabled(selection.count != 1)
             Button("Move to Trash") { model?.moveToTrash(selection) }
                 .keyboardShortcut(.delete)
                 .disabled(selection.isEmpty)
@@ -60,6 +66,8 @@ struct BrowserCommands: Commands {
             Button("as Grid") { setViewMode(.grid) }.keyboardShortcut("1")
             Button("as List") { setViewMode(.list) }.keyboardShortcut("2")
             Button("as Columns") { folderViewMode = .columns }.keyboardShortcut("3").disabled(!showsFolder)
+            Button(showsPathBar ? "Hide Path Bar" : "Show Path Bar") { showsPathBar.toggle() }
+                .keyboardShortcut("p", modifiers: [.command, .option])
             Button("Bigger Cards") { cardSize = min(cardSize + 30, 310) }.keyboardShortcut("+")
             Button("Smaller Cards") { cardSize = max(cardSize - 30, 70) }.keyboardShortcut("-")
             Divider()

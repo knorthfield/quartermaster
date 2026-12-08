@@ -19,6 +19,7 @@ struct FileGridView: View {
                                 .gesture(TapGesture(count: 2).onEnded { model.open([item.id]) })
                                 .simultaneousGesture(TapGesture().onEnded { select(item) })
                                 .draggable(item.url)
+                                .fileDrop(into: item.isFolder ? item.url : nil, model: model)
                                 .contextMenu {
                                     FileContextMenu(urls: selection.contains(item.id) ? selection : [item.id], model: model)
                                 }

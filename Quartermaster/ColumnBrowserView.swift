@@ -51,7 +51,10 @@ private struct FolderColumnView: View {
                     Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(.rect)
             .draggable(item.url)
+            .fileDrop(into: item.isFolder ? item.url : nil, model: model)
             .listRowSeparator(.hidden)
         }
         .contextMenu(forSelectionType: URL.self) { urls in
@@ -62,6 +65,7 @@ private struct FolderColumnView: View {
         .overlay {
             if column.items.isEmpty { Text("Empty Folder").foregroundStyle(.secondary) }
         }
+        .fileDrop(into: column.folder, model: model, showsTarget: false)
         .frame(width: 220)
         .focused(focusedColumn, equals: index)
         .onKeyPress(.rightArrow) {

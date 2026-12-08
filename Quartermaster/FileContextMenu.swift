@@ -14,6 +14,7 @@ struct FileContextMenu: View {
         Button("Open") { model.open(urls) }
         Button("Show in Finder") { model.showInFinder(urls) }
         if let url = urls.first, urls.count == 1 {
+            Button("Rename…") { model.renameTarget = url }
             Button("Pin Folder to Sidebar") { pins.pinFolder(of: url) }
         }
         Divider()

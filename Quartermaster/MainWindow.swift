@@ -38,6 +38,12 @@ struct MainWindow: View {
         .onChange(of: RevealRequest.shared.searchText, initial: true) {
             if let text = RevealRequest.shared.take() { model.searchText = text }
         }
+        .alert("The action did not work", isPresented: Binding(
+            get: { model.fileActionError != nil }, set: { if !$0 { model.fileActionError = nil } })) {
+            Button("OK") {}
+        } message: {
+            Text(model.fileActionError ?? "")
+        }
         .focusedSceneValue(model)
     }
 }

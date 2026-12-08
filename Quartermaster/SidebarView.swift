@@ -10,10 +10,12 @@ struct SidebarView: View {
                 ForEach(Self.folders, id: \.url) { folder in
                     Label(FileManager.default.displayName(atPath: folder.url.path), systemImage: folder.systemImage)
                         .tag(SidebarSelection.folder(folder.url))
+                        .fileDrop(into: folder.url, model: model)
                 }
                 ForEach(pins.folders.filter { pin in !Self.folders.contains { $0.url.path == pin.path } }, id: \.self) { folder in
                     Label(folder.lastPathComponent, systemImage: "folder")
                         .tag(SidebarSelection.folder(folder))
+                        .fileDrop(into: folder, model: model)
                         .contextMenu { Button("Unpin") { pins.unpin(folder) } }
                 }
             }

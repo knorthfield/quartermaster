@@ -12,7 +12,9 @@ struct FileBrowserView: View {
     @Bindable var model: BrowserModel
     @AppStorage("viewMode") private var viewMode = ViewMode.grid
     @AppStorage("folderViewMode") private var folderViewMode = ViewMode.columns
+    @AppStorage("showsPathBar") private var showsPathBar = true
     @AppStorage("cardSize") private var cardSize = 130.0
+    @State private var newName = ""
 
     private var showsFolder: Bool { !model.columns.isEmpty }
     private var mode: ViewMode { showsFolder ? folderViewMode : viewMode }
@@ -22,16 +24,22 @@ struct FileBrowserView: View {
         Group {
             if mode == .columns {
                 ColumnBrowserView(model: model)
-            } else if items.isEmpty {
-                if model.query?.isGathering == true {
-                    ProgressView()
-                } else {
-                    ContentUnavailableView(showsFolder ? "Empty Folder" : "No Files", systemImage: "tray")
-                }
-            } else if mode == .grid {
-                FileGridView(items: items, selection: $model.selection, cardSize: cardSize, model: model)
             } else {
-                FileListView(items: items, selection: $model.selection, sortOrder: $model.sortOrder, model: model)
+                Group {
+                    if items.isEmpty {
+                        if model.query?.isGathering == true {
+                            ProgressView()
+                        } else {
+                            ContentUnavailableView(showsFolder ? "Empty Folder" : "No Files", systemImage: "tray")
+                        }
+                    } else if mode == .grid {
+                        FileGridView(items: items, selection: $model.selection, cardSize: cardSize, model: model)
+                    } else {
+                        FileListView(items: items, selection: $model.selection, sortOrder: $model.sortOrder, model: model)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .fileDrop(into: model.columns.last?.folder, model: model, showsTarget: false)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -43,7 +51,7 @@ struct FileBrowserView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if let folder = model.columns.last?.folder { PathBar(folder: folder, model: model) }
+            if showsPathBar, let folder = model.columns.last?.folder { PathBar(folder: folder, model: model) }
         }
         .onKeyPress(.space) { model.toggleQuickLook(); return .handled }
         .quickLookPreview($model.quickLookURL, in: items.map(\.url))
@@ -54,6 +62,15 @@ struct FileBrowserView: View {
             InspectorView(item: model.selectedItems.first)
                 .inspectorColumnWidth(min: 240, ideal: 280)
         }
+        .alert("Rename", isPresented: Binding(
+            get: { model.renameTarget != nil }, set: { if !$0 { model.renameTarget = nil } })) {
+            TextField("Name", text: $newName)
+            Button("Rename") { [target = model.renameTarget] in
+                if let target { model.rename(target, to: newName) }
+            }
+            Button("Cancel", role: .cancel) {}
+        }
+        .onChange(of: model.renameTarget) { newName = model.renameTarget?.lastPathComponent ?? newName }
         .navigationTitle(model.title)
         .navigationSubtitle(subtitle)
         .toolbar {

@@ -21,6 +21,7 @@ struct PathBar: View {
                         }
                     }
                     .buttonStyle(.plain)
+                    .fileDrop(into: url, model: model)
                 }
             }
             .font(.caption)

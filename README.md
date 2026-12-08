@@ -11,6 +11,7 @@ search is a live Spotlight query, so the lists change when your files change.
 - **Folders.** Your home folder, Desktop, Documents, Downloads, Applications and the folders that
   you pin, as columns. A selected folder opens as the next column. A selected file shows its preview.
   A folder also shows as a grid or a list: open a folder to go into it.
+  Make a folder, rename an item, and drag items to a folder to move them (with Option: to copy them).
   Back and Forward go to the places that you were in. The path bar shows where the folder is: click
   a folder in it to go there.
 - **Home.** The number and the size of your images, videos, music, documents, archives and apps,

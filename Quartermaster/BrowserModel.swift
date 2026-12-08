@@ -247,6 +247,82 @@ final class BrowserModel {
         refreshColumns()
     }
 
+    /// The item that the Rename dialog shows. `nil`: no dialog.
+    var renameTarget: URL?
+    /// Why a file action did not work. `nil`: no message.
+    var fileActionError: String?
+
+    /// Makes a folder in the folder that shows, selects it and asks for its name.
+    func newFolder() {
+        guard let folder = columns.last?.folder else { return }
+        var url = folder.appending(path: "untitled folder", directoryHint: .isDirectory)
+        var number = 2
+        while FileManager.default.fileExists(atPath: url.path) {
+            url = folder.appending(path: "untitled folder \(number)", directoryHint: .isDirectory)
+            number += 1
+        }
+        do {
+            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
+            refreshColumns()
+            selectItem(at: url)
+            renameTarget = selection.first
+        } catch {
+            fileActionError = error.localizedDescription
+        }
+    }
+
+    func rename(_ url: URL, to newName: String) {
+        let name = newName.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty, name != url.lastPathComponent else { return }
+        guard !name.contains("/") else {
+            fileActionError = "A name cannot contain “/”."
+            return
+        }
+        let destination = url.deletingLastPathComponent().appending(path: name)
+        do {
+            try FileManager.default.moveItem(at: url, to: destination)
+            refreshColumns()
+            selectItem(at: destination)
+        } catch {
+            fileActionError = error.localizedDescription
+        }
+    }
+
+    /// Moves the items into the folder, or copies them. An item that is already there stays, and a
+    /// folder does not go into itself. No item replaces a different item.
+    func move(_ urls: [URL], to folder: URL, copy: Bool = false) {
+        let folderPath = folder.standardizedFileURL.path
+        for url in urls {
+            let path = url.standardizedFileURL.path
+            guard url.deletingLastPathComponent().standardizedFileURL.path != folderPath,
+                  folderPath != path, !folderPath.hasPrefix(path + "/") else { continue }
+            let destination = folder.appending(path: url.lastPathComponent)
+            do {
+                if copy {
+                    try FileManager.default.copyItem(at: url, to: destination)
+                } else {
+                    try FileManager.default.moveItem(at: url, to: destination)
+                }
+            } catch {
+                fileActionError = error.localizedDescription
+                break
+            }
+        }
+        refreshColumns()
+    }
+
+    /// Moves the items that the user dropped on an item of the list: into a folder, or into the folder that shows.
+    func move(_ urls: [URL], droppedOn item: FileItem, copy: Bool) {
+        guard let folder = item.isFolder ? item.url : columns.last?.folder else { return }
+        move(urls, to: folder, copy: copy)
+    }
+
+    /// Selects the item of the folder that shows that has the name of this URL.
+    private func selectItem(at url: URL) {
+        guard let item = columns.last?.items.first(where: { $0.url.lastPathComponent == url.lastPathComponent }) else { return }
+        selection = [item.url]
+    }
+
     private func show(_ parsed: SearchQuery) -> Bool {
         guard let predicate = parsed.predicate else { return false }
         searchQuery = parsed
