@@ -1,3 +1,4 @@
+import QuickLook
 import SwiftUI
 
 enum ViewMode: String {
@@ -20,12 +21,18 @@ struct FileBrowserView: View {
                     ContentUnavailableView("No Files", systemImage: "tray")
                 }
             } else if viewMode == .grid {
-                FileGridView(items: items, selection: $model.selection, cardSize: cardSize, open: model.open)
+                FileGridView(items: items, selection: $model.selection, cardSize: cardSize, model: model)
             } else {
-                FileListView(items: items, selection: $model.selection, sortOrder: $model.sortOrder, open: model.open)
+                FileListView(items: items, selection: $model.selection, sortOrder: $model.sortOrder, model: model)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onKeyPress(.space) { model.toggleQuickLook(); return .handled }
+        .quickLookPreview($model.quickLookURL, in: items.map(\.url))
+        .inspector(isPresented: $model.showsInspector) {
+            InspectorView(item: model.selectedItems.first)
+                .inspectorColumnWidth(min: 240, ideal: 280)
+        }
         .navigationTitle(model.title)
         .navigationSubtitle(subtitle)
         .toolbar {
@@ -35,6 +42,9 @@ struct FileBrowserView: View {
                     Label("List", systemImage: "list.bullet").tag(ViewMode.list)
                 }
                 .pickerStyle(.segmented)
+            }
+            ToolbarItem {
+                Toggle("Inspector", systemImage: "sidebar.trailing", isOn: $model.showsInspector)
             }
             ToolbarItem {
                 Menu("Sort", systemImage: "arrow.up.arrow.down") {

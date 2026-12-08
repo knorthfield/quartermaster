@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SidebarView: View {
     @Bindable var model: BrowserModel
+    @Environment(Pins.self) private var pins
 
     var body: some View {
         List(selection: $model.sidebarSelection) {
@@ -11,6 +12,15 @@ struct SidebarView: View {
             }
             Section("Smart Folders") {
                 ForEach(LibrarySection.smartFolders) { row($0) }
+            }
+            if !pins.folders.isEmpty {
+                Section("Pinned") {
+                    ForEach(pins.folders, id: \.self) { folder in
+                        Label(folder.lastPathComponent, systemImage: "folder")
+                            .tag(SidebarSelection.folder(folder))
+                            .contextMenu { Button("Unpin") { pins.unpin(folder) } }
+                    }
+                }
             }
         }
         .navigationSplitViewColumnWidth(min: 170, ideal: 200)

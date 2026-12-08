@@ -82,4 +82,5 @@ enum LibrarySection: String, CaseIterable, Identifiable {
 
 enum SidebarSelection: Hashable {
     case section(LibrarySection)
+    case folder(URL)
 }

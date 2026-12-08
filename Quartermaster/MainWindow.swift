@@ -10,5 +10,6 @@ struct MainWindow: View {
             FileBrowserView(model: model)
         }
         .frame(minWidth: 700, minHeight: 450)
+        .focusedSceneValue(model)
     }
 }

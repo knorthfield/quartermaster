@@ -4,7 +4,7 @@ struct FileGridView: View {
     let items: [FileItem]
     @Binding var selection: Set<URL>
     let cardSize: CGFloat
-    let open: (Set<URL>) -> Void
+    let model: BrowserModel
 
     private let spacing: CGFloat = 12
 
@@ -16,8 +16,12 @@ struct FileGridView: View {
                         ForEach(items) { item in
                             FileCard(item: item, size: cardSize, isSelected: selection.contains(item.id))
                                 .id(item.id)
-                                .gesture(TapGesture(count: 2).onEnded { open([item.id]) })
+                                .gesture(TapGesture(count: 2).onEnded { model.open([item.id]) })
                                 .simultaneousGesture(TapGesture().onEnded { select(item) })
+                                .draggable(item.url)
+                                .contextMenu {
+                                    FileContextMenu(urls: selection.contains(item.id) ? selection : [item.id], model: model)
+                                }
                         }
                     }
                     .padding(spacing)
@@ -30,7 +34,7 @@ struct FileGridView: View {
                     selection = [target]
                     scroller.scrollTo(target)
                 }
-                .onKeyPress(.return) { open(selection); return .handled }
+                .onKeyPress(.return) { model.open(selection); return .handled }
             }
         }
     }

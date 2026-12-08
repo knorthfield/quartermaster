@@ -4,7 +4,7 @@ struct FileListView: View {
     let items: [FileItem]
     @Binding var selection: Set<URL>
     @Binding var sortOrder: [KeyPathComparator<FileItem>]
-    let open: (Set<URL>) -> Void
+    let model: BrowserModel
 
     var body: some View {
         Table(items, selection: $selection, sortOrder: $sortOrder) {
@@ -13,6 +13,7 @@ struct FileListView: View {
                     FileThumbnail(url: item.url, size: 20)
                     Text(item.name)
                 }
+                .draggable(item.url)
             }
             TableColumn("Kind", value: \.kind)
             TableColumn("Size", value: \.size) { item in
@@ -22,6 +23,8 @@ struct FileListView: View {
                 Text(item.dateAdded, format: .dateTime.day().month().year().hour().minute())
             }
         }
-        .contextMenu(forSelectionType: URL.self) { _ in } primaryAction: { open($0) }
+        .contextMenu(forSelectionType: URL.self) { urls in
+            FileContextMenu(urls: urls, model: model)
+        } primaryAction: { model.open($0) }
     }
 }
