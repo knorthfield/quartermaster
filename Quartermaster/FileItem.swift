@@ -1,7 +1,7 @@
 import Foundation
 import UniformTypeIdentifiers
 
-/// One file that Spotlight found.
+/// One file or folder, from Spotlight or from the disk.
 struct FileItem: Identifiable, Hashable, Sendable {
     let url: URL
     let name: String
@@ -13,6 +13,8 @@ struct FileItem: Identifiable, Hashable, Sendable {
     let contentType: UTType?
     /// The addresses that the file was downloaded from. The page address is usually last.
     let whereFroms: [String]
+    /// A folder that opens as a column. A package such as an app is not a folder.
+    var isFolder = false
 
     var id: URL { url }
 }
@@ -30,6 +32,34 @@ extension FileItem {
         dateLastUsed = item.value(forAttribute: NSMetadataItemLastUsedDateKey) as? Date
         contentType = (item.value(forAttribute: NSMetadataItemContentTypeKey) as? String).flatMap { UTType($0) }
         whereFroms = item.value(forAttribute: NSMetadataItemWhereFromsKey) as? [String] ?? []
+    }
+
+    /// Reads the item from the disk. `nil` for an item that cannot be read.
+    init?(contentsOf url: URL) {
+        let keys: Set<URLResourceKey> = [
+            .isDirectoryKey, .isPackageKey, .localizedNameKey, .localizedTypeDescriptionKey, .contentTypeKey,
+            .totalFileSizeKey, .addedToDirectoryDateKey, .creationDateKey, .contentModificationDateKey,
+            .contentAccessDateKey,
+        ]
+        guard let values = try? url.resourceValues(forKeys: keys) else { return nil }
+        self.url = url
+        name = values.localizedName ?? url.lastPathComponent
+        kind = values.localizedTypeDescription ?? ""
+        size = Int64(values.totalFileSize ?? 0)
+        dateModified = values.contentModificationDate ?? .distantPast
+        dateAdded = values.addedToDirectoryDate ?? values.creationDate ?? dateModified
+        dateLastUsed = values.contentAccessDate
+        contentType = values.contentType
+        whereFroms = FileFacts.metadata("kMDItemWhereFroms", of: url) as? [String] ?? []
+        isFolder = values.isDirectory == true && values.isPackage != true
+    }
+
+    /// The items in the folder, by name, without the hidden items. Empty for a folder that cannot be read.
+    static func contents(of folder: URL) -> [FileItem] {
+        let urls = (try? FileManager.default.contentsOfDirectory(
+            at: folder, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)) ?? []
+        return urls.compactMap { FileItem(contentsOf: $0) }
+            .sorted(using: KeyPathComparator(\.name, comparator: .localizedStandard))
     }
 }
 

@@ -35,7 +35,7 @@ extension FileFacts {
     }
 
     /// macOS keeps these values in an extended attribute of the file, as a property list.
-    private static func metadata(_ key: String, of url: URL) -> Any? {
+    static func metadata(_ key: String, of url: URL) -> Any? {
         let name = "com.apple.metadata:" + key
         return url.withUnsafeFileSystemRepresentation { path -> Any? in
             let length = getxattr(path, name, nil, 0, 0, 0)
