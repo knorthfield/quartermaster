@@ -33,6 +33,13 @@ enum DownloadSource {
         return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
     }
 
+    /// The number of files from each source, the source with the most files first.
+    static func counts(in items: [FileItem]) -> [(name: String, count: Int)] {
+        Dictionary(grouping: items.compactMap { name(for: $0.whereFroms) }, by: { $0 })
+            .map { (name: $0.key, count: $0.value.count) }
+            .sorted { ($1.count, $0.name) < ($0.count, $1.name) }
+    }
+
     /// The hosts to search for a source name ("gmail") or a host ("example.com").
     static func hosts(named name: String) -> [String]? {
         if let match = known.first(where: { $0.name.lowercased() == name.lowercased() }) { return match.hosts }

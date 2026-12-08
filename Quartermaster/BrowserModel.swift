@@ -24,6 +24,8 @@ final class BrowserModel {
     /// Changes each time the user asks for the search field.
     private(set) var searchFocusRequests = 0
     var selection: Set<URL> = []
+    /// Shows only the files that were downloaded from this source. `nil`: all files.
+    var sourceFilter: String?
     /// Empty: the order of the query (newest first).
     var sortOrder: [KeyPathComparator<FileItem>] = []
     private(set) var query: LibraryQuery?
@@ -52,7 +54,19 @@ final class BrowserModel {
 
     var items: [FileItem] {
         guard let query else { return [] }
-        return sortOrder.isEmpty ? query.items : query.items.sorted(using: sortOrder)
+        var items = query.items
+        if let sourceFilter { items = items.filter { DownloadSource.name(for: $0.whereFroms) == sourceFilter } }
+        return sortOrder.isEmpty ? items : items.sorted(using: sortOrder)
+    }
+
+    /// The download sources of the files in the list, the source with the most files first.
+    var sources: [(name: String, count: Int)] {
+        DownloadSource.counts(in: query?.items ?? [])
+    }
+
+    func showDownloads(from source: String) {
+        sidebarSelection = .section(.downloads)
+        sourceFilter = source
     }
 
     var selectedItems: [FileItem] { items.filter { selection.contains($0.id) } }
@@ -110,6 +124,7 @@ final class BrowserModel {
 
     private func reload() {
         selection = []
+        sourceFilter = nil
         if show(SearchQueryParser().parse(searchText)) { return }
         searchQuery = nil
         switch sidebarSelection {

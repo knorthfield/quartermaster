@@ -28,6 +28,12 @@ struct BrowserCommands: Commands {
             Button("Quick Search") { QuickSearchController.shared.toggle() }
                 .keyboardShortcut(.space, modifiers: [.command, .shift])
         }
+        CommandMenu("Go") {
+            Button("Home") { model?.sidebarSelection = .home }
+                .keyboardShortcut("h", modifiers: [.command, .shift])
+            Button("Downloaded From") { model?.sidebarSelection = .section(.downloads) }
+                .keyboardShortcut("j", modifiers: [.command, .shift])
+        }
         CommandGroup(before: .sidebar) {
             Button("as Grid") { viewMode = .grid }.keyboardShortcut("1")
             Button("as List") { viewMode = .list }.keyboardShortcut("2")

@@ -49,6 +49,21 @@ struct FileBrowserView: View {
                 .pickerStyle(.segmented)
             }
             ToolbarItem {
+                let sources = model.sources
+                if !sources.isEmpty {
+                    Menu("From", systemImage: model.sourceFilter == nil ? "arrow.down.circle" : "arrow.down.circle.fill") {
+                        Button("All Sources") { model.sourceFilter = nil }
+                        Divider()
+                        ForEach(sources, id: \.name) { source in
+                            Toggle("\(source.name) (\(source.count))", isOn: Binding(
+                                get: { model.sourceFilter == source.name },
+                                set: { model.sourceFilter = $0 ? source.name : nil }))
+                        }
+                    }
+                    .help("Show the files from one download source")
+                }
+            }
+            ToolbarItem {
                 Toggle("Inspector", systemImage: "sidebar.trailing", isOn: $model.showsInspector)
             }
             ToolbarItem {

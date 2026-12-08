@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import Quartermaster
 
@@ -15,4 +16,16 @@ import Testing
 
 @Test func aNameThatLooksLikeAKnownHostIsNotThatSource() {
     #expect(DownloadSource.name(for: ["https://notgithub.com/a"]) == "notgithub.com")
+}
+
+@Test func sourcesAreCountedAndTheLargestIsFirst() {
+    func item(_ whereFroms: [String]) -> FileItem {
+        FileItem(url: URL(fileURLWithPath: "/tmp/\(UUID())"), name: "a", kind: "", size: 0, dateAdded: .now,
+                 dateModified: .now, dateLastUsed: nil, contentType: nil, whereFroms: whereFroms)
+    }
+    let counts = DownloadSource.counts(in: [
+        item(["https://github.com/a"]), item(["https://mail.google.com/"]), item(["https://github.com/b"]), item([]),
+    ])
+    #expect(counts.map(\.name) == ["GitHub", "Gmail"])
+    #expect(counts.map(\.count) == [2, 1])
 }

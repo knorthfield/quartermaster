@@ -43,7 +43,7 @@ enum FileDetails {
         if let camera = metadata.value(forAttribute: NSMetadataItemAcquisitionModelKey) as? String {
             rows.append(("Camera", camera))
         }
-        if let source = item.whereFroms.last.flatMap({ URL(string: $0)?.host() }) {
+        if let source = DownloadSource.name(for: item.whereFroms) {
             rows.append(("Downloaded from", source))
         }
         return rows

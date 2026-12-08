@@ -2,10 +2,10 @@ import SwiftUI
 
 /// A fixed section of the sidebar. Each section is one Spotlight query.
 enum LibrarySection: String, CaseIterable, Identifiable {
-    case recents, images, videos, music, documents, archives, apps, largeFiles, screenshots
+    case recents, images, videos, music, documents, archives, apps, largeFiles, screenshots, downloads
 
     static let kinds: [LibrarySection] = [.images, .videos, .music, .documents, .archives, .apps]
-    static let smartFolders: [LibrarySection] = [.largeFiles, .screenshots]
+    static let smartFolders: [LibrarySection] = [.largeFiles, .screenshots, .downloads]
     static let largeFileBytes = 500_000_000
 
     var id: String { rawValue }
@@ -21,6 +21,7 @@ enum LibrarySection: String, CaseIterable, Identifiable {
         case .apps: "Apps"
         case .largeFiles: "Large Files"
         case .screenshots: "Screenshots"
+        case .downloads: "Downloaded From"
         }
     }
 
@@ -35,6 +36,7 @@ enum LibrarySection: String, CaseIterable, Identifiable {
         case .apps: "app.grid"
         case .largeFiles: "externaldrive"
         case .screenshots: "camera.viewfinder"
+        case .downloads: "arrow.down.circle"
         }
     }
 
@@ -49,6 +51,7 @@ enum LibrarySection: String, CaseIterable, Identifiable {
         case .apps: .teal
         case .largeFiles: .red
         case .screenshots: .green
+        case .downloads: .indigo
         }
     }
 
@@ -75,6 +78,8 @@ enum LibrarySection: String, CaseIterable, Identifiable {
             return NSPredicate.all([
                 NSPredicate(format: "kMDItemFSSize > %d", Self.largeFileBytes), Self.isFile])
         case .screenshots: return NSPredicate(format: "kMDItemIsScreenCapture == 1")
+        // Each file that a browser or an app downloaded has the addresses that it came from.
+        case .downloads: return NSPredicate.all([NSPredicate(format: "kMDItemWhereFroms LIKE '*'"), Self.isFile])
         }
     }
 

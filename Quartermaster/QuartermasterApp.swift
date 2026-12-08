@@ -4,6 +4,7 @@ import SwiftUI
 struct QuartermasterApp: App {
     @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
     @State private var pins = Pins()
+    @AppStorage("showsMenuBarItem") private var showsMenuBarItem = true
 
     var body: some Scene {
         WindowGroup {
@@ -12,6 +13,13 @@ struct QuartermasterApp: App {
         }
         .commands {
             BrowserCommands(pins: pins)
+        }
+        MenuBarExtra("Quartermaster", systemImage: "tray.full", isInserted: $showsMenuBarItem) {
+            RecentDownloadsMenu()
+        }
+        .menuBarExtraStyle(.window)
+        Settings {
+            SettingsView()
         }
     }
 }

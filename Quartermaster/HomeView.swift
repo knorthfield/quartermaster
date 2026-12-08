@@ -4,6 +4,7 @@ import SwiftUI
 struct HomeView: View {
     let model: BrowserModel
     @State private var queries: [LibrarySection: LibraryQuery] = [:]
+    @State private var downloads: LibraryQuery?
 
     private static let shelves: [LibrarySection] = [.images, .videos, .music, .documents]
     private static let shelfLength = 12
@@ -19,6 +20,21 @@ struct HomeView: View {
                         .buttonStyle(.plain)
                     }
                 }
+                let sources = DownloadSource.counts(in: downloads?.items ?? [])
+                if !sources.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Downloaded From").font(.title3.bold())
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack {
+                                ForEach(sources.prefix(12), id: \.name) { source in
+                                    Button("\(source.name)  \(source.count)") { model.showDownloads(from: source.name) }
+                                        .buttonStyle(.bordered)
+                                        .buttonBorderShape(.capsule)
+                                }
+                            }
+                        }
+                    }
+                }
                 ForEach(Self.shelves) { section in
                     if let items = queries[section]?.items, !items.isEmpty {
                         Shelf(section: section, items: items, model: model)
@@ -30,6 +46,7 @@ struct HomeView: View {
         .navigationTitle("Home")
         .onAppear {
             guard queries.isEmpty else { return }
+            downloads = LibraryQuery(predicate: LibrarySection.downloads.predicate)
             for section in LibrarySection.kinds {
                 queries[section] = LibraryQuery(predicate: section.predicate, scopes: section.scopes, itemLimit: Self.shelfLength)
             }
