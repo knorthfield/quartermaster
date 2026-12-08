@@ -46,6 +46,8 @@ final class BrowserModel {
         return switch sidebarSelection {
         case .home: "Home"
         case .duplicates: "Duplicates"
+        case .cleanUp: "Clean Up"
+        case .cleanUpRule(let rule): rule.title
         case .section(let section): section.title
         case .folder(let url): url.lastPathComponent
         case .savedSearch(let text): text
@@ -133,7 +135,9 @@ final class BrowserModel {
             query = LibraryQuery(predicate: section.predicate, scopes: section.scopes, newestFirstBy: section.dateAttribute)
         case .folder(let url):
             query = LibraryQuery(predicate: NSPredicate(format: "kMDItemContentTypeTree != 'public.folder'"), scopes: [url])
-        case .home, .duplicates, .savedSearch, nil:
+        case .cleanUpRule(let rule):
+            query = LibraryQuery(predicate: rule.predicate(), scopes: rule.scopes)
+        case .home, .duplicates, .cleanUp, .savedSearch, nil:
             query = nil
         }
     }

@@ -30,6 +30,8 @@ struct FileBrowserView: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             if let searchQuery = model.searchQuery {
                 SearchChipsBar(query: searchQuery, text: model.searchText)
+            } else if case .cleanUpRule(let rule) = model.sidebarSelection {
+                CleanUpReviewBar(rule: rule, model: model)
             }
         }
         .onKeyPress(.space) { model.toggleQuickLook(); return .handled }

@@ -20,6 +20,7 @@ struct HomeView: View {
                         .buttonStyle(.plain)
                     }
                 }
+                CleanUpCards(model: model)
                 let sources = DownloadSource.counts(in: downloads?.items ?? [])
                 if !sources.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {

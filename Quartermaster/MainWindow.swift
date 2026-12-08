@@ -12,6 +12,9 @@ struct MainWindow: View {
                 FileBrowserView(model: model)
             } else if model.sidebarSelection == .home {
                 HomeView(model: model)
+            } else if model.sidebarSelection == .cleanUp {
+                ScrollView { CleanUpCards(model: model).padding(20).frame(maxWidth: .infinity, alignment: .leading) }
+                    .navigationTitle("Clean Up")
             } else if model.sidebarSelection == .duplicates {
                 DuplicatesView()
             } else {

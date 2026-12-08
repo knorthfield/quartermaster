@@ -33,6 +33,8 @@ struct BrowserCommands: Commands {
                 .keyboardShortcut("h", modifiers: [.command, .shift])
             Button("Downloaded From") { model?.sidebarSelection = .section(.downloads) }
                 .keyboardShortcut("j", modifiers: [.command, .shift])
+            Button("Clean Up") { model?.sidebarSelection = .cleanUp }
+                .keyboardShortcut("k", modifiers: [.command, .shift])
             Button("Duplicates") { model?.sidebarSelection = .duplicates }
                 .keyboardShortcut("d", modifiers: [.command, .shift])
         }

@@ -15,6 +15,7 @@ struct SidebarView: View {
                 ForEach(LibrarySection.smartFolders) { row($0) }
             }
             Section("Clean Up") {
+                Label("Clean Up", systemImage: "sparkles").tag(SidebarSelection.cleanUp)
                 Label("Duplicates", systemImage: "square.on.square").tag(SidebarSelection.duplicates)
             }
             if !pins.savedSearches.isEmpty {
