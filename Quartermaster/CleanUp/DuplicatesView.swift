@@ -12,12 +12,14 @@ final class DuplicatesModel {
     }
     private(set) var groups: [DuplicateGroup] = []
     private(set) var isScanning = false
+    /// The part of the scan that is done, from 0 to 1.
+    private(set) var progress = 0.0
     /// The file to keep in each group, where the user changed the suggestion.
     private var keepers: [String: URL] = [:]
     @ObservationIgnored private var scanTask: Task<Void, Never>?
 
     /// Smaller files give little space back and make the scan slow.
-    static let smallestFileBytes = 10_000
+    static let smallestFileBytes = 1_000_000
     static let photoLimit = 3000
 
     func keeper(of group: DuplicateGroup) -> URL { keepers[group.id] ?? group.files[0].url }
@@ -29,6 +31,7 @@ final class DuplicatesModel {
     func scan() {
         scanTask?.cancel()
         isScanning = true
+        progress = 0
         groups = []
         keepers = [:]
         let kind = kind
@@ -41,9 +44,15 @@ final class DuplicatesModel {
             while query.isGathering, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
             let items = query.items
             query.stop()
-            let found = await Task.detached {
-                kind == .identical ? DuplicateFinder.identicalFiles(in: items) : await DuplicateFinder.similarPhotos(in: items)
-            }.value
+            let report: @Sendable (Int, Int) -> Void = { [weak self] done, total in
+                Task { @MainActor in self?.progress = Double(done) / Double(max(total, 1)) }
+            }
+            let work = Task.detached {
+                kind == .identical
+                    ? DuplicateFinder.identicalFiles(in: items, progress: report)
+                    : await DuplicateFinder.similarPhotos(in: items, progress: report)
+            }
+            let found = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
             guard !Task.isCancelled else { return }
             groups = found
             isScanning = false
@@ -72,7 +81,9 @@ struct DuplicatesView: View {
                 VStack(alignment: .leading) {
                     Text(model.groups.isEmpty ? "Duplicates" : "Free up \(model.bytesToFree.formatted(.byteCount(style: .file)))")
                         .font(.title2.bold())
-                    Text("One file of each group stays. Click a different file to keep that one. The others go to the Trash.")
+                    Text(model.kind == .identical
+                         ? "Files of 1 MB or more with the same content. One file of each group stays. Click a different file to keep that one."
+                         : "Photos that look almost the same. One photo of each group stays. Click a different photo to keep that one.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
@@ -90,7 +101,8 @@ struct DuplicatesView: View {
             .padding(.bottom, 10)
             Divider()
             if model.isScanning {
-                ProgressView("Comparing files…").frame(maxHeight: .infinity)
+                ProgressView("Comparing files…", value: model.progress)
+                    .frame(maxWidth: 260, maxHeight: .infinity)
             } else if model.groups.isEmpty {
                 ContentUnavailableView("No Duplicates", systemImage: "checkmark.circle").frame(maxHeight: .infinity)
             } else {

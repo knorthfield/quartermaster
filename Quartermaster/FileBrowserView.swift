@@ -81,9 +81,10 @@ struct FileBrowserView: View {
 
     private var subtitle: String {
         guard let query = model.query, !query.isGathering else { return "" }
-        let count = query.totalCount.formatted()
+        // A search can also find images by their text. They are not in the count of the query.
+        let count = max(query.totalCount, model.items.count)
         return query.totalCount > query.itemLimit
-            ? "The newest \(query.itemLimit.formatted()) of \(count) files"
-            : "\(count) files"
+            ? "The newest \(query.itemLimit.formatted()) of \(count.fileCount)"
+            : count.fileCount
     }
 }

@@ -10,17 +10,29 @@ final class QuickSearchModel {
     }
     var selectedIndex = 0
     private(set) var query: LibraryQuery?
+    /// Changes each time the panel opens, so the view can put the cursor in the text field.
+    private(set) var openCount = 0
 
     static let resultCount = 8
 
     var items: [FileItem] { query?.items ?? [] }
     var selectedItem: FileItem? { items.indices.contains(selectedIndex) ? items[selectedIndex] : nil }
 
-    /// With no text: the files that arrived most recently.
-    func reload() {
+    func open() {
+        text = ""
+        openCount += 1
+        reload()
+    }
+
+    /// With no text: the files that the user opened most recently.
+    private func reload() {
         selectedIndex = 0
-        let predicate = SearchQueryParser().parse(text).predicate ?? LibrarySection.isFile
-        query = LibraryQuery(predicate: predicate, scopes: LibrarySection.apps.scopes, itemLimit: Self.resultCount)
+        if let predicate = SearchQueryParser().parse(text).predicate {
+            query = LibraryQuery(predicate: predicate, scopes: LibrarySection.apps.scopes, itemLimit: Self.resultCount)
+        } else {
+            let recents = LibrarySection.recents
+            query = LibraryQuery(predicate: recents.predicate, newestFirstBy: recents.dateAttribute, itemLimit: Self.resultCount)
+        }
     }
 
     func moveSelection(by step: Int) {
@@ -55,8 +67,8 @@ final class QuickSearchController: NSObject, NSWindowDelegate {
 
     private let model = QuickSearchModel()
     private lazy var panel: NSPanel = {
-        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 620, height: 420),
-                            styleMask: [.titled, .fullSizeContentView, .nonactivatingPanel],
+        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 620, height: 470),
+                            styleMask: [.titled, .fullSizeContentView],
                             backing: .buffered, defer: true)
         panel.titleVisibility = .hidden
         panel.titlebarAppearsTransparent = true
@@ -77,14 +89,16 @@ final class QuickSearchController: NSObject, NSWindowDelegate {
     }
 
     func show() {
-        model.text = ""
-        model.reload()
         if let screen = NSScreen.main {
             let frame = screen.visibleFrame
             panel.setFrameOrigin(NSPoint(x: frame.midX - panel.frame.width / 2,
                                          y: frame.minY + frame.height * 0.62 - panel.frame.height / 2))
         }
+        // The panel must be the key window of the active app, or the text field gets no keys.
+        NSApp.activate()
         panel.makeKeyAndOrderFront(nil)
+        // After the panel is the key window: the text field can take the focus only then.
+        model.open()
     }
 
     func close() {
@@ -147,8 +161,11 @@ struct QuickSearchView: View {
                 .foregroundStyle(.secondary)
                 .padding(8)
         }
-        .frame(width: 620, height: 420)
-        .onAppear { isFieldFocused = true }
+        .frame(width: 620, height: 470)
+        .onChange(of: model.openCount, initial: true) {
+            isFieldFocused = false
+            Task { isFieldFocused = true }
+        }
     }
 
     private func act(with modifiers: SwiftUI.EventModifiers) {

@@ -32,3 +32,8 @@ extension FileItem {
         whereFroms = item.value(forAttribute: NSMetadataItemWhereFromsKey) as? [String] ?? []
     }
 }
+
+extension Int {
+    /// "1 file" or "2,345 files".
+    var fileCount: String { self == 1 ? "1 file" : "\(formatted()) files" }
+}

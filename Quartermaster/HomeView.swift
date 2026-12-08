@@ -77,7 +77,7 @@ private struct KindCard: View {
 
     private var summary: String {
         guard let query, !query.isGathering else { return "…" }
-        return "\(query.totalCount.formatted()) files · \(query.totalSize.formatted(.byteCount(style: .file)))"
+        return "\(query.totalCount.fileCount) · \(query.totalSize.formatted(.byteCount(style: .file)))"
     }
 }
 

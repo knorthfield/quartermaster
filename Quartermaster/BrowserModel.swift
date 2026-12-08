@@ -19,6 +19,11 @@ final class BrowserModel {
         }
     }
     @ObservationIgnored private var understanding: Task<Void, Never>?
+    /// Images that Spotlight did not find, but whose text has the search words.
+    private(set) var imageTextMatches: [FileItem] = []
+    @ObservationIgnored private var imageTextSearch: Task<Void, Never>?
+    /// The number of images that a search reads the text of, newest first.
+    static let imageTextSearchLimit = 300
     /// What the parser understood from `searchText`. `nil`: no search.
     private(set) var searchQuery: SearchQuery?
     /// Changes each time the user asks for the search field.
@@ -58,6 +63,8 @@ final class BrowserModel {
     var items: [FileItem] {
         guard let query else { return [] }
         var items = query.items
+        let found = Set(items.map(\.id))
+        items += imageTextMatches.filter { !found.contains($0.id) }
         if let sourceFilter { items = items.filter { DownloadSource.name(for: $0.whereFroms) == sourceFilter } }
         return sortOrder.isEmpty ? items : items.sorted(using: sortOrder)
     }
@@ -106,7 +113,36 @@ final class BrowserModel {
         guard let predicate = parsed.predicate else { return false }
         searchQuery = parsed
         query = LibraryQuery(predicate: predicate, scopes: LibrarySection.apps.scopes)
+        searchTextInImages(for: parsed)
         return true
+    }
+
+    /// Spotlight does not always have the text in images. For a search for images with words,
+    /// Vision reads the newest images that agree with the other parts of the search.
+    private func searchTextInImages(for parsed: SearchQuery) {
+        let imageKinds: Set<SearchKind> = [.image, .screenshot]
+        guard !parsed.words.isEmpty, !parsed.kinds.isEmpty, imageKinds.isSuperset(of: parsed.kinds) else { return }
+        var withoutWords = parsed
+        withoutWords.words = []
+        guard let predicate = withoutWords.predicate else { return }
+        imageTextSearch = Task {
+            let candidates = LibraryQuery(predicate: predicate, itemLimit: Self.imageTextSearchLimit)
+            while candidates.isGathering, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
+            let matches = await TextRecognizer.items(in: candidates.items, containing: parsed.words)
+            candidates.stop()
+            if !Task.isCancelled { imageTextMatches = matches }
+        }
+    }
+
+    /// Copies the text in the images and PDFs to the pasteboard.
+    func copyText(in urls: Set<URL>) {
+        let files = items.filter { urls.contains($0.id) }.map(\.url)
+        Task {
+            var texts: [String] = []
+            for file in files { texts.append(await TextRecognizer.text(in: file)) }
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(texts.filter { !$0.isEmpty }.joined(separator: "\n\n"), forType: .string)
+        }
     }
 
     /// The rules give a result immediately. If they did not understand all the words, the on-device
@@ -128,6 +164,8 @@ final class BrowserModel {
     private func reload() {
         selection = []
         sourceFilter = nil
+        imageTextSearch?.cancel()
+        imageTextMatches = []
         if show(SearchQueryParser().parse(searchText)) { return }
         searchQuery = nil
         switch sidebarSelection {

@@ -16,23 +16,33 @@ struct DuplicateGroup: Identifiable, Sendable {
 enum DuplicateFinder {
     /// Groups of files with the same content. Compares the size first, then the SHA-256 of the content.
     /// Skips files that are only in iCloud: a comparison would download them.
-    static func identicalFiles(in items: [FileItem]) -> [DuplicateGroup] {
+    /// - Parameter progress: gets the number of files that are read, and the number of files to read.
+    static func identicalFiles(in items: [FileItem],
+                               progress: @Sendable (Int, Int) -> Void = { _, _ in }) -> [DuplicateGroup] {
         let sameSize = Dictionary(grouping: items.filter { $0.size > 0 }, by: \.size).values.filter { $0.count > 1 }
+        let total = sameSize.reduce(0) { $0 + $1.count }
+        var done = 0
         var groups: [DuplicateGroup] = []
         for candidates in sameSize {
+            if Task.isCancelled { return [] }
             var byDigest: [String: [FileItem]] = [:]
             for item in candidates where isOnThisMac(item.url) {
                 if let digest = sha256(of: item.url) { byDigest[digest, default: []].append(item) }
             }
+            done += candidates.count
+            progress(done, total)
             groups += byDigest.filter { $0.value.count > 1 }.map { group($0.value, id: $0.key) }
         }
         return largestFirst(groups)
     }
 
     /// Groups of photos that look almost the same: bursts, edits, and HEIC and JPEG pairs.
-    static func similarPhotos(in items: [FileItem]) async -> [DuplicateGroup] {
+    static func similarPhotos(in items: [FileItem],
+                              progress: @Sendable (Int, Int) -> Void = { _, _ in }) async -> [DuplicateGroup] {
         var prints: [(item: FileItem, print: FeaturePrintObservation)] = []
-        for item in items where isOnThisMac(item.url) {
+        for (index, item) in items.enumerated() where isOnThisMac(item.url) {
+            if Task.isCancelled { return [] }
+            progress(index, items.count)
             if let print = try? await GenerateImageFeaturePrintRequest().perform(on: item.url) {
                 prints.append((item, print))
             }

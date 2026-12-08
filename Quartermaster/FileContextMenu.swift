@@ -19,6 +19,7 @@ struct FileContextMenu: View {
         Divider()
         Button("Copy") { model.copy(urls) }
         Button("Copy Path") { model.copyPaths(of: urls) }
+        Button("Copy Text in Image or PDF") { model.copyText(in: urls) }
         Divider()
         Button("Move to Trash", role: .destructive) { model.moveToTrash(urls) }
     }

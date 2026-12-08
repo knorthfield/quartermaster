@@ -38,7 +38,7 @@ struct CleanUpCards: View {
                 .frame(width: 30)
             VStack(alignment: .leading, spacing: 3) {
                 Text(rule.title).font(.headline)
-                Text("\(queries[rule]?.totalCount ?? 0) files · \((queries[rule]?.totalSize ?? 0).formatted(.byteCount(style: .file)))")
+                Text("\((queries[rule]?.totalCount ?? 0).fileCount) · \((queries[rule]?.totalSize ?? 0).formatted(.byteCount(style: .file)))")
                     .font(.callout)
                 Text(rule.explanation)
                     .font(.caption)

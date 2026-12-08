@@ -21,6 +21,11 @@ struct BrowserCommands: Commands {
                 .keyboardShortcut(.delete)
                 .disabled(selection.isEmpty)
         }
+        CommandGroup(after: .pasteboard) {
+            Button("Copy Text in Image or PDF") { model?.copyText(in: selection) }
+                .keyboardShortcut("c", modifiers: [.command, .shift])
+                .disabled(selection.isEmpty)
+        }
         CommandGroup(after: .textEditing) {
             Button("Find") { model?.focusSearch() }
                 .keyboardShortcut("f")
