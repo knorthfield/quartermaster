@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 
 /// A fixed section of the sidebar. Each section is one Spotlight query.
 enum LibrarySection: String, CaseIterable, Identifiable {
@@ -38,6 +38,20 @@ enum LibrarySection: String, CaseIterable, Identifiable {
         }
     }
 
+    var color: Color {
+        switch self {
+        case .recents: .gray
+        case .images: .orange
+        case .videos: .purple
+        case .music: .pink
+        case .documents: .blue
+        case .archives: .brown
+        case .apps: .teal
+        case .largeFiles: .red
+        case .screenshots: .green
+        }
+    }
+
     var predicate: NSPredicate {
         switch self {
         case .recents:
@@ -63,7 +77,7 @@ enum LibrarySection: String, CaseIterable, Identifiable {
     }
 
     var scopes: [Any] {
-        self == .apps ? ["/Applications", "/System/Applications", NSMetadataQueryUserHomeScope] : [NSMetadataQueryUserHomeScope]
+        self == .apps ? ["/Applications", "/System/Applications"] + LibraryQuery.homeScopes : LibraryQuery.homeScopes
     }
 
     var dateAttribute: String {
@@ -81,6 +95,7 @@ enum LibrarySection: String, CaseIterable, Identifiable {
 }
 
 enum SidebarSelection: Hashable {
+    case home
     case section(LibrarySection)
     case folder(URL)
 }

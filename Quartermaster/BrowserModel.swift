@@ -3,7 +3,7 @@ import AppKit
 /// The state of one window: the section that shows, its files and the selected files.
 @MainActor @Observable
 final class BrowserModel {
-    var sidebarSelection: SidebarSelection? = .section(.recents) {
+    var sidebarSelection: SidebarSelection? = .home {
         didSet { if sidebarSelection != oldValue { reload() } }
     }
     var selection: Set<URL> = []
@@ -20,6 +20,7 @@ final class BrowserModel {
 
     var title: String {
         switch sidebarSelection {
+        case .home: "Home"
         case .section(let section): section.title
         case .folder(let url): url.lastPathComponent
         case nil: "Quartermaster"
@@ -62,14 +63,13 @@ final class BrowserModel {
     }
 
     private func reload() {
-        query?.stop()
         selection = []
         switch sidebarSelection {
         case .section(let section):
             query = LibraryQuery(predicate: section.predicate, scopes: section.scopes, newestFirstBy: section.dateAttribute)
         case .folder(let url):
             query = LibraryQuery(predicate: NSPredicate(format: "kMDItemContentTypeTree != 'public.folder'"), scopes: [url])
-        case nil:
+        case .home, nil:
             query = nil
         }
     }

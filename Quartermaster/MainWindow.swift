@@ -7,7 +7,11 @@ struct MainWindow: View {
         NavigationSplitView {
             SidebarView(model: model)
         } detail: {
-            FileBrowserView(model: model)
+            if model.sidebarSelection == .home {
+                HomeView(model: model)
+            } else {
+                FileBrowserView(model: model)
+            }
         }
         .frame(minWidth: 700, minHeight: 450)
         .focusedSceneValue(model)

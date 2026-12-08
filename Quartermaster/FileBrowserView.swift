@@ -60,8 +60,8 @@ struct FileBrowserView: View {
     private var subtitle: String {
         guard let query = model.query, !query.isGathering else { return "" }
         let count = query.totalCount.formatted()
-        return query.totalCount > LibraryQuery.itemLimit
-            ? "The newest \(LibraryQuery.itemLimit.formatted()) of \(count) files"
+        return query.totalCount > query.itemLimit
+            ? "The newest \(query.itemLimit.formatted()) of \(count) files"
             : "\(count) files"
     }
 }

@@ -6,6 +6,7 @@ struct SidebarView: View {
 
     var body: some View {
         List(selection: $model.sidebarSelection) {
+            Label("Home", systemImage: "house").tag(SidebarSelection.home)
             Section("Library") {
                 row(.recents)
                 ForEach(LibrarySection.kinds) { row($0) }
